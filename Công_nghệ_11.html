@@ -1,0 +1,3466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="showroom">
+  <title>Bài 13: Tự động hóa quá trình sản xuất dưới tác động của CMCN 4.0 — Công nghệ 11</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Showroom) */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      /* Rules */
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      /* Accents */
+      --primary: #006bd6;
+      --on-primary: #ffffff;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --secondary-container: #fff0e6;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --on-error: #ffffff;
+      --error-container: #ffebe9;
+
+      /* Semantic */
+      --positive: #248a3d;
+      --positive-container: #eaf7ed;
+      --warning: #b25000;
+      --warning-container: #fff3e5;
+      --focus: #006bd6;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Viewport studio backdrop tokens */
+      --studio-bg: #eef2f6;
+      --studio-panel: rgba(251, 251, 253, 0.92);
+      --studio-dark: #1d1d1f;
+      --studio-white: #ffffff;
+
+      /* Fonts */
+      --font-headline: 'Inter Tight', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 0.75rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.025em;
+      --figure-tracking: -0.03em;
+      --tile-shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.08);
+      --focus-ring: 0 0 0 3px rgba(0, 107, 214, 0.28);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.125rem, 1.4rem + 3vw, 3.5rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: 0.8125rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.58;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-inline: var(--space-lg);
+    }
+    .container * { min-width: 0; }
+
+    /* Top anchor navigation bar */
+    .top-nav {
+      background: var(--background);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-block: var(--space-md);
+    }
+    .top-nav-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .brand-tag {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      letter-spacing: -0.015em;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      background: transparent;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--surface-container-low);
+      color: var(--primary);
+    }
+
+    /* Section Bands */
+    .band {
+      padding-block: var(--space-2xl);
+    }
+    .band.alt {
+      background: var(--surface-container-low);
+    }
+    .band.alt .tile {
+      background: var(--background);
+    }
+
+    /* Headline Stack (Showroom Treatment 1) */
+    .headline-stack {
+      text-align: center;
+      padding-block: var(--space-xl) var(--space-xl);
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      display: inline-block;
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      margin-bottom: var(--space-sm);
+    }
+    .headline-stack h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.12;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-stack h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-stack .lede {
+      color: var(--on-surface-variant);
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      max-width: 60ch;
+      margin: var(--space-md) auto 0;
+    }
+
+    /* Hero summary metrics & CTA */
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 var(--space-lg);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover { background: var(--on-primary-container); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 var(--space-lg);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-secondary:hover { background: var(--surface-container-high); }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: transparent;
+      color: var(--primary);
+      border: 0;
+      border-radius: var(--rounded);
+      font-weight: 500;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-ghost:hover { text-decoration: underline; }
+
+    /* Bento Tiles (Showroom Treatment 2) */
+    .tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .tile.clickable {
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .tile.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--tile-shadow-hover);
+    }
+    .tile-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .tile-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .tile.figure {
+      text-align: center;
+      padding: var(--space-lg) var(--space-md);
+    }
+    .tile.figure .fig-label {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .tile.figure .fig-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .tile.figure .fig-caption {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .chip.orange {
+      background: var(--secondary-container);
+      color: var(--secondary);
+    }
+    .chip.green {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+    .chip.red {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Section 1: 2-Period Lesson Plan */
+    .period-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .seg-control {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-container);
+      padding: 4px;
+      border-radius: var(--rounded);
+      gap: 4px;
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: 0 var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .seg-btn.active {
+      background: var(--background);
+      color: var(--on-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .lesson-step {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .lesson-step.completed {
+      background: var(--positive-container);
+    }
+    .step-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+      font-size: 0.875rem;
+      flex-shrink: 0;
+    }
+    .lesson-step h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .step-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .check-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .check-btn.checked {
+      background: var(--positive);
+      color: var(--on-primary);
+      border-color: var(--positive);
+    }
+    .step-body p {
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+      font-size: 0.95rem;
+    }
+    .step-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .step-col h4 {
+      margin: 0 0 4px;
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .step-col ul {
+      margin: 0;
+      padding-left: 1.15rem;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+    .step-col li + li { margin-top: 4px; }
+
+    /* Sidebar objectives & ATM7 */
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .info-card h3 {
+      margin: 0 0 var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    .info-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .info-list li + li { margin-top: 8px; }
+    .atm-box {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border-left: 4px solid var(--secondary);
+    }
+
+    /* Section 2: Web3D Smart Factory Simulator */
+    .sim-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .viewport-card {
+      position: relative;
+      background: var(--studio-bg);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+    #factory-3d-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 460px;
+      width: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #factory-3d-wrap:active { cursor: grabbing; }
+    #factory-3d-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .viewport-hud-top {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .viewport-hud-top > * { pointer-events: auto; }
+    .hud-pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--studio-panel);
+      backdrop-filter: blur(8px);
+      padding: 6px;
+      border-radius: var(--rounded);
+    }
+    .cam-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--rounded);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .cam-btn:hover { background: var(--surface-container); }
+    .cam-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .viewport-hud-bottom {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .viewport-hud-bottom > * { pointer-events: auto; }
+    .hud-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--studio-panel);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: var(--rounded);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: var(--rounded-full);
+      background: var(--positive);
+      display: inline-block;
+    }
+    .status-dot.warn { background: var(--warning); }
+    .status-dot.err { background: var(--error); }
+
+    /* 3D projected station labels */
+    .station-labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .station-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--studio-panel);
+      color: var(--on-surface);
+      padding: 4px 10px;
+      border-radius: var(--rounded);
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      pointer-events: auto;
+      cursor: pointer;
+      border: 1px solid var(--outline-variant);
+      transition: background-color var(--dur-micro), color var(--dur-micro);
+    }
+    .station-pin.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Station Inspector Panel */
+    .inspector-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .inspector-header h3 {
+      margin: var(--space-xs) 0 4px;
+      font-family: var(--font-headline);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .inspector-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .mini-metric {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .band:not(.alt) .mini-metric {
+      background: var(--surface-container-low);
+    }
+    .band.alt .inspector-card .mini-metric {
+      background: var(--surface-container-low);
+    }
+    .mini-metric .m-label {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .mini-metric .m-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    /* Section 3: 4 Pillars Interactive Modules */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .pillar-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .pillar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .pillar-head h3 {
+      margin: 4px 0 0;
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .control-box {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .band.alt .pillar-card .control-box {
+      background: var(--surface-container-low);
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      margin-bottom: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: 8px 12px;
+      border-radius: var(--rounded-md);
+      background: var(--surface-container-low);
+    }
+    .band:not(.alt) .switch-row {
+      background: var(--surface-container-low);
+    }
+    .toggle-btn {
+      min-height: 36px;
+      min-width: 72px;
+      padding: 0 14px;
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-btn.on {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Cloud Phone / Tablet Mockup */
+    .tablet-frame {
+      background: var(--on-surface);
+      color: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .tablet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--surface-container);
+      margin-bottom: var(--space-sm);
+    }
+    .tablet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .cloud-device-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-height: 64px;
+      padding: 10px 12px;
+      border-radius: var(--rounded-md);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--background);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-short);
+    }
+    .cloud-device-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .cloud-device-btn .dev-state {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    /* Energy Chart Container */
+    .chart-wrap {
+      position: relative;
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* AI Smart Scheduling */
+    .schedule-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sched-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 64px;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .sched-track {
+      height: 20px;
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      display: flex;
+    }
+    .sched-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-long) var(--ease-out), background-color var(--dur-short);
+    }
+    .sched-fill.warn { background: var(--secondary); }
+    .sched-fill.err { background: var(--error); }
+    .sched-fill.ok { background: var(--positive); }
+
+    /* Section 4: Digital Order Journey (Hình 13.5) */
+    .order-config {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: 6px;
+    }
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .swatch-btn.active {
+      border-color: var(--primary);
+      box-shadow: var(--focus-ring);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+    }
+    .swatch-dot.blue { background: var(--primary); }
+    .swatch-dot.orange { background: var(--secondary); }
+    .swatch-dot.green { background: var(--positive); }
+    .swatch-dot.purple { background: var(--data-4); }
+
+    .journey-timeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .j-step {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      cursor: pointer;
+      transition: transform var(--dur-micro), box-shadow var(--dur-short), background-color var(--dur-short);
+    }
+    .band:not(.alt) .j-step {
+      background: var(--surface-container-low);
+    }
+    .j-step.done {
+      background: var(--positive-container);
+    }
+    .j-step.active {
+      background: var(--primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .j-step-num {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .j-step.active .j-step-num { color: var(--on-primary-container); }
+    .j-step h4 {
+      margin: 4px 0;
+      font-family: var(--font-headline);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .j-step p {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+    .gps-card {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded-md);
+      background: var(--surface-container-low);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .band.alt .gps-card { background: var(--background); }
+    .mono-code {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* Section 5: 20-Question Interactive Quiz */
+    .quiz-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-xl);
+    }
+    .quiz-group-title {
+      font-family: var(--font-headline);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: var(--space-xl) 0 var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .q-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .band.alt .q-card { background: var(--background); }
+    .q-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .q-num {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .q-stem {
+      font-weight: 600;
+      font-size: 1.02rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .opt-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: var(--rounded-md);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      text-align: left;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: background-color var(--dur-micro), border-color var(--dur-micro);
+    }
+    .opt-btn:hover:not(:disabled) {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+    }
+    .opt-btn.selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 500;
+    }
+    .opt-btn.correct {
+      background: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 600;
+    }
+    .opt-btn.wrong {
+      background: var(--error-container);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .opt-letter {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* True/False 4-statement MOET structure */
+    .tf-table {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .tf-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-md);
+      padding: 12px 14px;
+      border-radius: var(--rounded-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+    }
+    .band:not(.alt) .tf-row {
+      background: var(--background);
+    }
+    .tf-row.row-correct {
+      background: var(--positive-container);
+      border-color: var(--positive);
+    }
+    .tf-row.row-wrong {
+      background: var(--error-container);
+      border-color: var(--error);
+    }
+    .tf-text {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+    .tf-actions {
+      display: inline-flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tf-pill {
+      min-height: 44px;
+      min-width: 68px;
+      padding: 0 14px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tf-pill.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .tf-pill.correct-pick {
+      background: var(--positive);
+      border-color: var(--positive);
+      color: var(--on-primary);
+    }
+    .tf-pill.wrong-pick {
+      background: var(--error);
+      border-color: var(--error);
+      color: var(--on-error);
+    }
+
+    .q-explain {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded-md);
+      background: var(--primary-container);
+      color: var(--on-surface);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      display: none;
+    }
+    .q-explain.visible { display: block; }
+
+    /* Quiz Result Banner */
+    .result-panel {
+      display: none;
+      margin-top: var(--space-xl);
+      padding: var(--space-xl);
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+      text-align: center;
+      box-shadow: var(--tile-shadow-hover);
+    }
+    .result-panel.visible { display: block; }
+    .result-score {
+      font-family: var(--font-headline);
+      font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      color: var(--primary);
+      line-height: 1.05;
+      margin: var(--space-xs) 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .quiz-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+    }
+    .inline-msg {
+      text-align: center;
+      color: var(--secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: var(--space-sm);
+      min-height: 1.4em;
+    }
+
+    /* Footer */
+    footer {
+      padding-block: var(--space-xl);
+      border-top: 1px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      text-align: center;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .lesson-layout,
+      .sim-shell,
+      .pillars-grid,
+      .order-config {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .container { padding-inline: var(--space-md); }
+      .band { padding-block: var(--space-xl); }
+      .tf-row { grid-template-columns: 1fr; }
+      .tf-actions { justify-content: flex-start; }
+      .sched-row { grid-template-columns: 76px minmax(0, 1fr) 54px; }
+      #factory-3d-wrap { min-height: 360px; }
+      .viewport-card { min-height: 390px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="container top-nav-inner">
+      <div class="brand-tag">Công nghệ 11 · Bài 13 (Tiết 29–30)</div>
+      <nav class="nav-links" aria-label="Điều hướng nội dung bài học">
+        <a class="nav-pill" href="#phan-1-tien-trinh">Tiến trình 2 tiết</a>
+        <a class="nav-pill" href="#phan-1-web3d">Nhà máy Web3D</a>
+        <a class="nav-pill" href="#phan-1-tru-cot">4 Trụ cột 4.0</a>
+        <a class="nav-pill" href="#phan-1-hanh-trinh">Hành trình đơn hàng</a>
+        <a class="nav-pill" href="#phan-2-trac-nghiem">20 Câu trắc nghiệm</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="band">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Công nghệ Cơ khí 11 · Kết nối tri thức với cuộc sống</span>
+          <h1>Tự động hóa quá trình sản xuất dưới tác động của Cách mạng công nghiệp lần thứ 4</h1>
+          <p class="lede">Khám phá tiến trình dạy học 2 tiết, tương tác trực tiếp với mô hình Web3D Nhà máy thông minh và hoàn thành bộ 20 câu hỏi trắc nghiệm chuẩn cấu trúc mới của Bộ Giáo dục &amp; Đào tạo.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#phan-1-web3d">
+              <i data-lucide="box" aria-hidden="true" width="18" height="18"></i>
+              Khởi chạy Mô phỏng 3D
+            </a>
+            <a class="btn-secondary" href="#phan-2-trac-nghiem">
+              <i data-lucide="clipboard-check" aria-hidden="true" width="18" height="18"></i>
+              Làm 20 câu trắc nghiệm
+            </a>
+          </div>
+        </div>
+
+        <div class="tile-grid-4">
+          <div class="tile figure">
+            <div class="fig-label">Nền tảng cốt lõi 4.0</div>
+            <div class="fig-value">Big Data · IoT · AI</div>
+            <div class="fig-caption">Kĩ thuật số, công nghệ sinh học và vật lí</div>
+          </div>
+          <div class="tile figure">
+            <div class="fig-label">Trụ cột tự động hóa</div>
+            <div class="fig-value">4 Trụ cột</div>
+            <div class="fig-caption">Gia công, Giám sát, Điều khiển, Lập lịch</div>
+          </div>
+          <div class="tile figure">
+            <div class="fig-label">Trạm mô phỏng Web3D</div>
+            <div class="fig-value">5 Phân khu</div>
+            <div class="fig-caption">Theo sơ đồ Hình 13.5 SGK Công nghệ 11</div>
+          </div>
+          <div class="tile figure">
+            <div class="fig-label">Kiểm tra đánh giá</div>
+            <div class="fig-value">20 Câu</div>
+            <div class="fig-caption">15 câu 4 lựa chọn + 5 câu Đúng/Sai</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 1A: TIẾN TRÌNH DẠY HỌC 2 TIẾT -->
+    <section class="band alt" id="phan-1-tien-trinh">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Phần 1 · Giáo án tương tác cho Giáo viên &amp; Học sinh</span>
+          <h2>Tiến trình dạy học 2 tiết (Tiết 29 &amp; Tiết 30)</h2>
+          <p class="lede">Bám sát mục tiêu kiến thức, năng lực công nghệ, năng lực số và chỉ số an toàn AI (ATM 7). Đánh dấu các hoạt động đã hoàn thành ngay trên lớp.</p>
+        </div>
+
+        <div class="period-switcher">
+          <div class="seg-control" role="tablist" aria-label="Chọn tiết học">
+            <button type="button" class="seg-btn active" id="btn-period-all" onclick="filterLessonPeriod('all')">Cả 2 tiết (5 hoạt động)</button>
+            <button type="button" class="seg-btn" id="btn-period-1" onclick="filterLessonPeriod('tiet1')">Tiết 29: Công nghệ cốt lõi &amp; CPS</button>
+            <button type="button" class="seg-btn" id="btn-period-2" onclick="filterLessonPeriod('tiet2')">Tiết 30: Giám sát, Điều khiển &amp; Đánh giá</button>
+          </div>
+        </div>
+
+        <div class="lesson-layout">
+          <div class="step-list" id="lesson-steps-container"></div>
+
+          <aside class="sidebar-stack">
+            <div class="tile info-card">
+              <span class="chip">Mục tiêu trọng tâm (SGK tr.64–67)</span>
+              <h3>Chuẩn kiến thức &amp; Năng lực</h3>
+              <ul class="info-list">
+                <li><strong>Kiến thức:</strong> Nhận biết tác động của CMCN 4.0 trong tự động hóa quá trình sản xuất (gia công, giám sát, điều khiển, lập lịch thông minh).</li>
+                <li><strong>Năng lực công nghệ:</strong> Trình bày được vai trò của Big Data, IoT, AI, Cloud, CPS và mô tả hành trình số hóa sản phẩm ở Hình 13.5.</li>
+                <li><strong>Năng lực số (5.2.NC1.b, 6.1.NC1a):</strong> Đọc dữ liệu giám sát số để phát hiện lãng phí điện năng (chạy không tải, giờ cao điểm) và đề xuất tiết kiệm.</li>
+                <li><strong>Phân biệt máy tự động &amp; AI:</strong> Máy CNC hay robot lặp lại đúng lệnh nạp sẵn là máy tự động; phần mềm học từ nhiều dữ liệu mẫu cũ để dự đoán/soi lỗi mới là AI.</li>
+              </ul>
+            </div>
+
+            <div class="atm-box">
+              <span class="chip orange">Chỉ số ATM 7 &amp; ATM 4</span>
+              <h3 style="margin: 8px 0 6px; font-family: var(--font-headline); font-size: 1.125rem;">An toàn khi dùng AI &amp; Hệ thống điều khiển</h3>
+              <ul class="info-list">
+                <li><strong>Kiểm chứng thông tin AI:</strong> AI có thể suy đoán sai về thuật ngữ kĩ thuật (như thông số cắt gọt hoặc quy trình CPS). Luôn đối chiếu lại với SGK và dùng thước đo kiểm tra thực tế.</li>
+                <li><strong>Bảo mật dữ liệu (ATM 7):</strong> Không nhập dữ liệu nhạy cảm, thông số bản vẽ mật của xưởng hoặc thông tin cá nhân lên công cụ AI công cộng.</li>
+                <li><strong>An toàn thiết bị (ATM 4):</strong> Khi điều khiển qua Đám mây (Cloud), cần xác thực quyền truy cập và giữ khoảng cách an toàn với robot/máy đang chạy.</li>
+              </ul>
+            </div>
+
+            <div class="tile info-card">
+              <div class="field-label">
+                <span>Tiến độ hoàn thành 2 tiết</span>
+                <span class="mono-code" id="lesson-progress-text">0 / 5 hoạt động</span>
+              </div>
+              <div class="sched-track" style="height: 12px;">
+                <div class="sched-fill ok" id="lesson-progress-bar" style="width: 0%;"></div>
+              </div>
+              <p style="margin: 10px 0 0; font-size: 0.875rem; color: var(--on-surface-variant);">Trạng thái hoàn thành được lưu tự động để giáo viên và học sinh tiếp tục ở tiết sau.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 1B: KHU VỰC MÔ PHỎNG WEB3D NHÀ MÁY THÔNG MINH -->
+    <section class="band" id="phan-1-web3d">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Trực quan hóa theo Hình 13.5 SGK</span>
+          <h2>Mô phỏng Web3D Nhà máy Thông minh</h2>
+          <p class="lede">Kéo để xoay góc nhìn 3D, cuộn để thu phóng, hoặc nhấn trực tiếp vào từng trạm trên mặt bằng phân xưởng để quan sát sự phối hợp giữa CAD, CNC CPS, Buồng sơn Robot, Xe tự hành AGV và Kho tự động.</p>
+        </div>
+
+        <div class="sim-shell">
+          <div class="viewport-card">
+            <div id="factory-3d-wrap">
+              <div class="station-labels-layer" id="station-labels-layer"></div>
+            </div>
+
+            <div class="viewport-hud-top">
+              <div class="hud-pill-group" role="group" aria-label="Chọn góc nhìn trạm 3D">
+                <button type="button" class="cam-btn active" id="cam-overview" onclick="focusStation('overview')">Toàn cảnh</button>
+                <button type="button" class="cam-btn" id="cam-cad" onclick="focusStation('cad')">1. R&amp;D CAD</button>
+                <button type="button" class="cam-btn" id="cam-cnc" onclick="focusStation('cnc')">2. CNC CPS</button>
+                <button type="button" class="cam-btn" id="cam-paint" onclick="focusStation('paint')">3. Sơn Robot</button>
+                <button type="button" class="cam-btn" id="cam-agv" onclick="focusStation('agv')">4. Xe AGV</button>
+                <button type="button" class="cam-btn" id="cam-warehouse" onclick="focusStation('warehouse')">5. Kho &amp; Đóng gói</button>
+              </div>
+              <button type="button" class="btn-secondary" style="min-height: 38px; padding: 0 14px; font-size: 0.8125rem;" onclick="toggleSimPause()" id="btn-sim-pause">
+                <i data-lucide="pause" aria-hidden="true" width="15" height="15"></i>
+                Tạm dừng
+              </button>
+            </div>
+
+            <div class="viewport-hud-bottom">
+              <div class="hud-status-badge">
+                <span class="status-dot" id="hud-factory-dot"></span>
+                <span id="hud-factory-status">Dây chuyền vận hành đồng bộ · Kết nối Cloud IoT</span>
+              </div>
+              <div class="hud-status-badge" style="font-family: var(--font-mono); font-size: 0.75rem;">
+                Kéo chuột/chạm để xoay · Cuộn để zoom
+              </div>
+            </div>
+          </div>
+
+          <aside class="tile inspector-card">
+            <div>
+              <div class="inspector-header">
+                <span class="chip" id="insp-badge">Toàn cảnh phân xưởng 4.0</span>
+                <h3 id="insp-title">Hệ thống sản xuất tích hợp CPS &amp; IoT</h3>
+                <p id="insp-desc" style="color: var(--on-surface-variant); margin: 0 0 var(--space-md); font-size: 0.9375rem;">
+                  Tất cả 5 phân khu trao đổi dữ liệu liên tục qua mạng công nghiệp (IIoT) và nền tảng đám mây, kết nối từ khâu thiết kế số đến kho vận thông minh.
+                </p>
+              </div>
+
+              <div class="inspector-metrics">
+                <div class="mini-metric">
+                  <div class="m-label" id="m-lbl-1">Công nghệ lõi</div>
+                  <div class="m-val" id="m-val-1">IoT + CPS + AI</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="m-label" id="m-lbl-2">Trạng thái</div>
+                  <div class="m-val" id="m-val-2">Đang chạy</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="m-label" id="m-lbl-3">Năng suất dây chuyền</div>
+                  <div class="m-val" id="m-val-3">142 sp/giờ</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="m-label" id="m-lbl-4">Nhân sự vận hành</div>
+                  <div class="m-val" id="m-val-4">Giám sát từ xa</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-box" style="margin-top: var(--space-md);">
+              <div style="font-size: 0.875rem; font-weight: 600;">Gợi ý quan sát cho học sinh</div>
+              <p id="insp-tip" style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+                Hãy chọn trạm <strong>2. CNC CPS</strong> rồi bật chế độ Digital Twin ở phần 4 Trụ cột bên dưới để thấy mô hình ảo phản chiếu trực tiếp chuyển động của máy thực.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 1C: THAO TÁC TƯƠNG TÁC 4 TRỤ CỘT TỰ ĐỘNG HÓA 4.0 -->
+    <section class="band alt" id="phan-1-tru-cot">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Hoạt động 2 · Trọng tâm kiến thức Bài 13</span>
+          <h2>Tương tác 4 Trụ cột Tự động hóa 4.0</h2>
+          <p class="lede">Mỗi thao tác điều chỉnh dưới đây sẽ cập nhật trực tiếp thông số kĩ thuật và phản hồi trên mô hình Web3D Nhà máy thông minh ở phía trên.</p>
+        </div>
+
+        <div class="pillars-grid">
+          <!-- Trụ cột 1: Gia công thông minh (CPS & Digital Twin) -->
+          <article class="tile pillar-card">
+            <div class="pillar-head">
+              <div>
+                <span class="chip">Trụ cột 1 · Hình 13.3 SGK</span>
+                <h3>Gia công thông minh (CPS &amp; Digital Twin)</h3>
+              </div>
+              <button type="button" class="toggle-btn on" id="btn-twin-toggle" onclick="toggleDigitalTwin()">Twin: BẬT</button>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+              Mỗi máy vật lí có một bản sao ảo (Digital Twin) ánh xạ tín hiệu qua cảm biến IoT. Khi dao cắt mòn vượt ngưỡng, hệ thống tự phân tích và hạ tốc độ cắt để bảo vệ chi tiết.
+            </p>
+            <div class="control-box">
+              <div>
+                <label class="field-label" for="slider-wear">
+                  <span>Giả lập độ mòn dao cắt CNC (mm)</span>
+                  <span class="mono-code" id="wear-readout">0.12 mm</span>
+                </label>
+                <input type="range" id="slider-wear" min="0.05" max="0.60" step="0.01" value="0.12" oninput="updateToolWear(this.value)">
+              </div>
+              <div class="inspector-metrics">
+                <div class="mini-metric">
+                  <div class="m-label">Tốc độ trục chính (tự chỉnh)</div>
+                  <div class="m-val" id="cps-rpm">4 800 v/ph</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="m-label">Trạng thái CPS</div>
+                  <div class="m-val" id="cps-state">Tối ưu</div>
+                </div>
+              </div>
+              <p id="cps-advice" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--positive); font-weight: 500;">
+                Dao cắt còn sắc bén — bản sao số đồng bộ ở tốc độ gia công chuẩn.
+              </p>
+            </div>
+          </article>
+
+          <!-- Trụ cột 2: Giám sát thông minh (Energy Management Dashboard) -->
+          <article class="tile pillar-card">
+            <div class="pillar-head">
+              <div>
+                <span class="chip green">Trụ cột 2 · Hình 13.4 SGK &amp; NLS</span>
+                <h3>Giám sát thông minh &amp; Tiết kiệm năng lượng</h3>
+              </div>
+              <span class="chip red" id="energy-alert-chip">Cảnh báo: 1 máy chạy không tải</span>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+              Cảm biến đo điện năng, nhiệt độ và độ rung theo thời gian thực giúp phát hiện sớm lãng phí khi máy chạy không tải hoặc vận hành sai khung giờ cao điểm.
+            </p>
+            <div class="control-box">
+              <div class="chart-wrap" style="min-height: 220px;">
+                <canvas id="energyChart"></canvas>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div style="font-size: 0.875rem; font-weight: 600;">Tự động ngắt máy CNC #2 khi chạy không tải</div>
+                  <div style="font-size: 0.8rem; color: var(--on-surface-variant);" id="energy-saving-note">Đang tiêu thụ dư 18.4 kWh vào giờ cao điểm</div>
+                </div>
+                <button type="button" class="toggle-btn" id="btn-idle-fix" onclick="toggleIdleFix()">Khắc phục</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Trụ cột 3: Điều khiển thông minh (Cloud Control) -->
+          <article class="tile pillar-card">
+            <div class="pillar-head">
+              <div>
+                <span class="chip">Trụ cột 3 · Kết nối Cloud IoT</span>
+                <h3>Điều khiển thông minh từ xa (Tablet / Mobile)</h3>
+              </div>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+              Người quản lí theo dõi và bật/tắt máy công tác, robot hoặc xe AGV từ xa qua nền tảng Đám mây (Cloud), phản hồi tức thời xuống hiện trường sản xuất.
+            </p>
+            <div class="tablet-frame">
+              <div class="tablet-bar">
+                <span>CLOUD SCADA · KẾT NỐI 4G/WIFI</span>
+                <span id="cloud-sync-time">Độ trễ: 18 ms</span>
+              </div>
+              <div class="tablet-grid">
+                <button type="button" class="cloud-device-btn active" id="dev-cnc" onclick="toggleCloudDevice('cnc')">
+                  <span style="font-weight: 600; font-size: 0.875rem;">Máy CNC CPS</span>
+                  <span class="dev-state" id="state-cnc">ĐANG CHẠY · 4800 RPM</span>
+                </button>
+                <button type="button" class="cloud-device-btn active" id="dev-paint" onclick="toggleCloudDevice('paint')">
+                  <span style="font-weight: 600; font-size: 0.875rem;">Robot Phun sơn</span>
+                  <span class="dev-state" id="state-paint">ĐANG CHẠY · 6-DOF</span>
+                </button>
+                <button type="button" class="cloud-device-btn active" id="dev-agv" onclick="toggleCloudDevice('agv')">
+                  <span style="font-weight: 600; font-size: 0.875rem;">Xe tự hành AGV</span>
+                  <span class="dev-state" id="state-agv">ĐANG VẬN CHUYỂN</span>
+                </button>
+                <button type="button" class="cloud-device-btn active" id="dev-warehouse" onclick="toggleCloudDevice('warehouse')">
+                  <span style="font-weight: 600; font-size: 0.875rem;">Băng tải Kho</span>
+                  <span class="dev-state" id="state-warehouse">ĐANG ĐÓNG GÓI</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Trụ cột 4: Lập lịch thông minh (AI Smart Scheduling) -->
+          <article class="tile pillar-card">
+            <div class="pillar-head">
+              <div>
+                <span class="chip orange">Trụ cột 4 · Thuật toán AI</span>
+                <h3>Lập lịch thông minh (AI Smart Scheduling)</h3>
+              </div>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+              Dựa vào dữ liệu cảm biến và trạng thái máy (bận, rảnh, sự cố), thuật toán AI tự động điều chỉnh kế hoạch sản xuất để không bị ùn tắc dây chuyền.
+            </p>
+            <div class="control-box">
+              <div>
+                <label class="field-label" for="sched-scenario">Chọn tình huống vận hành phân xưởng</label>
+                <div class="seg-control" style="width: 100%; justify-content: space-between;" id="sched-scenario">
+                  <button type="button" class="seg-btn active" style="flex:1; padding: 0 8px; font-size: 0.82rem;" id="sc-normal" onclick="setScheduleScenario('normal')">Bình thường</button>
+                  <button type="button" class="seg-btn" style="flex:1; padding: 0 8px; font-size: 0.82rem;" id="sc-fault" onclick="setScheduleScenario('fault')">Sự cố CNC #1</button>
+                  <button type="button" class="seg-btn" style="flex:1; padding: 0 8px; font-size: 0.82rem;" id="sc-rush" onclick="setScheduleScenario('rush')">Đơn gấp +200</button>
+                </div>
+              </div>
+              <div class="schedule-bars">
+                <div class="sched-row">
+                  <span>CNC #1</span>
+                  <div class="sched-track"><div class="sched-fill" id="bar-cnc1" style="width: 72%;"></div></div>
+                  <span class="mono-code" id="txt-cnc1">72%</span>
+                </div>
+                <div class="sched-row">
+                  <span>CNC #2</span>
+                  <div class="sched-track"><div class="sched-fill" id="bar-cnc2" style="width: 58%;"></div></div>
+                  <span class="mono-code" id="txt-cnc2">58%</span>
+                </div>
+                <div class="sched-row">
+                  <span>Buồng sơn</span>
+                  <div class="sched-track"><div class="sched-fill ok" id="bar-paint" style="width: 65%;"></div></div>
+                  <span class="mono-code" id="txt-paint">65%</span>
+                </div>
+                <div class="sched-row">
+                  <span>Đội AGV</span>
+                  <div class="sched-track"><div class="sched-fill ok" id="bar-agv" style="width: 60%;"></div></div>
+                  <span class="mono-code" id="txt-agv">60%</span>
+                </div>
+              </div>
+              <p id="sched-ai-note" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--on-surface-variant);">
+                AI cân bằng tải đều giữa CNC #1 và CNC #2, thời gian hoàn thành lô hàng: 42 phút.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 1D: MÔ PHỎNG HÀNH TRÌNH SỐ CỦA ĐƠN HÀNG -->
+    <section class="band" id="phan-1-hanh-trinh">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Hoạt động Vận dụng · Hình 13.5 SGK tr.67</span>
+          <h2>Hành trình số của đơn hàng: Ốp lưng điện thoại 4.0</h2>
+          <p class="lede">Tùy chọn màu sắc, đặt hàng và theo dõi toàn bộ chu trình sản xuất — từ ứng dụng di động đến gia công CNC, phun sơn robot, vận chuyển AGV và định vị GPS khi giao hàng.</p>
+        </div>
+
+        <div class="order-config">
+          <div class="tile">
+            <h3 style="margin: 0 0 var(--space-sm); font-family: var(--font-headline); font-size: 1.25rem;">Cấu hình đơn hàng cá nhân hóa</h3>
+            <div style="margin-bottom: var(--space-md);">
+              <div class="field-label">1. Chọn màu sơn phủ Robot</div>
+              <div class="color-swatches">
+                <button type="button" class="swatch-btn active" id="sw-blue" onclick="selectCaseColor('blue')">
+                  <span class="swatch-dot blue"></span> Xanh công nghệ
+                </button>
+                <button type="button" class="swatch-btn" id="sw-orange" onclick="selectCaseColor('orange')">
+                  <span class="swatch-dot orange"></span> Cam năng lượng
+                </button>
+                <button type="button" class="swatch-btn" id="sw-green" onclick="selectCaseColor('green')">
+                  <span class="swatch-dot green"></span> Xanh sinh thái
+                </button>
+                <button type="button" class="swatch-btn" id="sw-purple" onclick="selectCaseColor('purple')">
+                  <span class="swatch-dot purple"></span> Tím Titan
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-bottom: var(--space-md);">
+              <label class="field-label" for="order-engraving">2. Mã khắc laser mặt lưng (không nhập thông tin nhạy cảm)</label>
+              <input type="text" id="order-engraving" maxlength="16" value="CN11-4.0" oninput="updateOrderCode()" style="width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--rounded); border: 1px solid var(--outline); background: var(--background); color: var(--on-surface); font-size: 0.9375rem;">
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+              <button type="button" class="btn-primary" onclick="runOrderJourney()" id="btn-run-order">
+                <i data-lucide="play" aria-hidden="true" width="16" height="16"></i>
+                Đặt hàng &amp; Chạy mô phỏng
+              </button>
+              <button type="button" class="btn-secondary" onclick="advanceOrderStep()">
+                Bước tiếp theo
+              </button>
+            </div>
+          </div>
+
+          <div class="tile">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
+              <h3 style="margin: 0; font-family: var(--font-headline); font-size: 1.25rem;">Theo dõi tiến độ thời gian thực</h3>
+              <span class="chip" id="order-status-chip">Bước 1 / 6 · Đặt hàng trên App</span>
+            </div>
+
+            <div class="journey-timeline" id="journey-steps">
+              <div class="j-step active" id="jstep-0" onclick="setOrderStep(0)">
+                <div class="j-step-num">BƯỚC 01</div>
+                <h4>Đặt hàng trên App</h4>
+                <p>Khách chọn mẫu, gửi yêu cầu qua Cloud tới xưởng.</p>
+              </div>
+              <div class="j-step" id="jstep-1" onclick="setOrderStep(1)">
+                <div class="j-step-num">BƯỚC 02</div>
+                <h4>Gia công CNC CPS</h4>
+                <p>Máy tự động phay vỏ nhôm chính xác, tự bù mòn dao.</p>
+              </div>
+              <div class="j-step" id="jstep-2" onclick="setOrderStep(2)">
+                <div class="j-step-num">BƯỚC 03</div>
+                <h4>Phun sơn Robot</h4>
+                <p>Cánh tay robot sơn đều màu trong buồng kín an toàn.</p>
+              </div>
+              <div class="j-step" id="jstep-3" onclick="setOrderStep(3)">
+                <div class="j-step-num">BƯỚC 04</div>
+                <h4>AGV vận chuyển</h4>
+                <p>Xe tự hành đưa khay bán thành phẩm về khu kiểm tra.</p>
+              </div>
+              <div class="j-step" id="jstep-4" onclick="setOrderStep(4)">
+                <div class="j-step-num">BƯỚC 05</div>
+                <h4>Đóng gói tự động</h4>
+                <p>Dán mã QR định danh, nhập kho thông minh.</p>
+              </div>
+              <div class="j-step" id="jstep-5" onclick="setOrderStep(5)">
+                <div class="j-step-num">BƯỚC 06</div>
+                <h4>Mã vận đơn GPS</h4>
+                <p>Theo dõi lộ trình giao hàng trực tuyến đến tay khách.</p>
+              </div>
+            </div>
+
+            <div class="gps-card">
+              <div>
+                <div style="font-size: 0.78rem; color: var(--on-surface-variant);">Mã đơn &amp; Định vị vận chuyển (GPS)</div>
+                <div class="mono-code" id="gps-tracking-code">VN-40-CN11-4.0 · Trạm R&amp;D CAD</div>
+              </div>
+              <div style="font-size: 0.875rem; color: var(--on-surface);" id="order-advantage-note">
+                <strong>Ưu điểm 4.0:</strong> Cá nhân hóa đơn lẻ, minh bạch tiến độ và giảm sai sót nhờ đồng bộ dữ liệu số.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 2: BỘ 20 CÂU HỎI TRẮC NGHIỆM TƯƠNG TÁC -->
+    <section class="band alt" id="phan-2-trac-nghiem">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Phần 2 · Kiểm tra &amp; Củng cố kiến thức</span>
+          <h2>Bộ 20 Câu hỏi Trắc nghiệm Tương tác</h2>
+          <p class="lede">Gồm 15 câu trắc nghiệm 4 lựa chọn và 5 câu trắc nghiệm Đúng/Sai (4 ý a, b, c, d) theo chuẩn cấu trúc đề thi mới của Bộ Giáo dục &amp; Đào tạo.</p>
+        </div>
+
+        <div class="quiz-summary-bar">
+          <div class="tile figure" style="padding: var(--space-md);">
+            <div class="fig-label">Đã hoàn thành</div>
+            <div class="fig-value" id="quiz-answered-count">0 / 20</div>
+            <div class="fig-caption">Câu hỏi đã chọn đáp án</div>
+          </div>
+          <div class="tile figure" style="padding: var(--space-md);">
+            <div class="fig-label">Phần I · 4 lựa chọn</div>
+            <div class="fig-value">15 Câu</div>
+            <div class="fig-caption">Mỗi câu đúng: 0.4 điểm (6.0đ)</div>
+          </div>
+          <div class="tile figure" style="padding: var(--space-md);">
+            <div class="fig-label">Phần II · Đúng / Sai</div>
+            <div class="fig-value">5 Câu</div>
+            <div class="fig-caption">Tối đa 0.8 điểm/câu (4.0đ)</div>
+          </div>
+          <div class="tile figure" style="padding: var(--space-md);">
+            <div class="fig-label">Xếp loại hiện tại</div>
+            <div class="fig-value" id="quiz-grade-preview">Chưa nộp</div>
+            <div class="fig-caption" id="quiz-score-preview">Thang điểm 10</div>
+          </div>
+        </div>
+
+        <div class="quiz-group-title">
+          <span>I. Trắc nghiệm nhiều lựa chọn (15 câu — Chọn 1 đáp án đúng nhất)</span>
+          <span class="chip">6.0 điểm</span>
+        </div>
+        <div class="quiz-list" id="mcq-container"></div>
+
+        <div class="quiz-group-title">
+          <span>II. Trắc nghiệm Đúng / Sai (5 câu — Mỗi câu chọn Đúng hoặc Sai cho cả 4 ý a, b, c, d)</span>
+          <span class="chip orange">4.0 điểm (Chuẩn mới Bộ GD&amp;ĐT)</span>
+        </div>
+        <p style="margin: 0 0 var(--space-md); font-size: 0.9rem; color: var(--on-surface-variant);">
+          Quy tắc tính điểm chuẩn cho mỗi câu Đúng/Sai (tối đa 0.80 điểm/câu): đúng 1 ý đạt 0.08đ · đúng 2 ý đạt 0.20đ · đúng 3 ý đạt 0.40đ · đúng cả 4 ý đạt 0.80đ.
+        </p>
+        <div class="quiz-list" id="tf-container"></div>
+
+        <div class="result-panel" id="quiz-result-panel">
+          <span class="chip" id="res-rank-chip">Kết quả đánh giá</span>
+          <div class="result-score" id="res-total-score">0.00 / 10</div>
+          <p id="res-breakdown" style="font-size: 1.05rem; font-weight: 500; margin: var(--space-sm) 0;"></p>
+          <p id="res-feedback" style="color: var(--on-surface-variant); max-width: 56ch; margin: 0 auto;"></p>
+        </div>
+
+        <div class="quiz-footer-actions">
+          <button type="button" class="btn-primary" id="btn-submit-quiz" onclick="submitQuiz()">
+            <i data-lucide="check-circle-2" aria-hidden="true" width="18" height="18"></i>
+            Nộp bài &amp; Chấm điểm
+          </button>
+          <button type="button" class="btn-secondary" id="btn-reset-quiz" onclick="resetQuiz(this)">
+            <i data-lucide="rotate-ccw" aria-hidden="true" width="18" height="18"></i>
+            Làm lại bài
+          </button>
+        </div>
+        <div class="inline-msg" id="quiz-inline-msg" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Tư liệu nội dung: Giáo án Bài 13 (Tiết 29–30), Bài 10–12 và SGK Công nghệ 11 — Công nghệ Cơ khí (Kết nối tri thức với cuộc sống). Mô phỏng Web3D và bộ đề kiểm tra phục vụ học tập trên lớp và tự học.
+    </div>
+  </footer>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       1. DATA: TIẾN TRÌNH DẠY HỌC 2 TIẾT & BỘ 20 CÂU HỎI TRẮC NGHIỆM
+       ========================================================================= */
+    const LESSON_STEPS = [
+      {
+        id: `step_1`,
+        period: `tiet1`,
+        periodLabel: `Tiết 29 · 7 phút`,
+        title: `Khởi động: Kết nối video AI & dây chuyền VinFast/Tesla`,
+        summary: `Học sinh quan sát video AI giới thiệu nhà máy tự động hóa hiện đại, nhận diện sự thay đổi từ sản xuất cơ khí truyền thống sang sản xuất thông minh.`,
+        teacherActions: [
+          `Chiếu video dây chuyền lắp ráp ô tô tự động hóa cao.`,
+          `Đặt câu hỏi gợi mở: Robot và máy móc trao đổi dữ liệu với nhau như thế nào?`
+        ],
+        studentActions: [
+          `Quan sát, ghi nhanh nhận xét qua thiết bị số (NLS 2.1.NC1a).`,
+          `Đề xuất điều muốn tìm hiểu về công nghệ 4.0 trong cơ khí.`
+        ]
+      },
+      {
+        id: `step_2`,
+        period: `tiet1`,
+        periodLabel: `Tiết 29 · 18 phút`,
+        title: `Hoạt động 1: Công nghệ nổi bật của CMCN lần thứ 4`,
+        summary: `CMCN 4.0 dựa trên 3 lĩnh vực: Kĩ thuật số, Công nghệ sinh học và Vật lí. Trong sản xuất cơ khí, công nghệ kĩ thuật số là cốt lõi gồm Big Data, IoT và AI.`,
+        teacherActions: [
+          `Hướng dẫn đọc SGK tr.64–65, khai thác Hình 13.2 và mục Thông tin bổ sung.`,
+          `Giao nhiệm vụ tìm video cánh tay robot công nghiệp bằng từ khóa chuyên ngành.`
+        ],
+        studentActions: [
+          `Liên hệ ứng dụng thực tế (nhà thông minh, nông nghiệp thông minh).`,
+          `Phân tích vai trò của điện toán đám mây, mô phỏng và thực tế tăng cường.`
+        ]
+      },
+      {
+        id: `step_3`,
+        period: `tiet1`,
+        periodLabel: `Tiết 29 · 20 phút`,
+        title: `Hoạt động 2 (Nhiệm vụ 1): Gia công thông minh & Mô hình CPS`,
+        summary: `Gia công thông minh dựa trên Hệ thống vật lí không gian mạng (CPS). Mỗi máy thực có một đối tượng ảo (Digital Twin) ánh xạ tín hiệu qua IoT để tự dự đoán và điều chỉnh mòn dao.`,
+        teacherActions: [
+          `Phân tích Hình 13.3 SGK: máy CNC tự cảm nhận độ mòn dao cắt.`,
+          `Sử dụng mô phỏng Web3D trạm CNC CPS để minh họa bản sao số.`
+        ],
+        studentActions: [
+          `Thảo luận nhóm đôi nêu 3 đặc điểm của hệ thống CPS.`,
+          `Thao tác thanh trượt độ mòn dao trên Web3D để quan sát cơ chế tự hạ tốc độ cắt.`
+        ]
+      },
+      {
+        id: `step_4`,
+        period: `tiet2`,
+        periodLabel: `Tiết 30 · 25 phút`,
+        title: `Hoạt động 2 (Nhiệm vụ 2–4): Giám sát, Điều khiển & Lập lịch thông minh`,
+        summary: `Hoàn thiện bức tranh 4 trụ cột 4.0: theo dõi biểu đồ điện năng/nhiệt độ/rung động, điều khiển nhà máy từ xa qua Cloud và dùng thuật toán AI lập lịch linh hoạt theo trạng thái máy.`,
+        teacherActions: [
+          `Cho HS đọc biểu đồ Energy Management Dashboard để phát hiện máy chạy không tải (NLS 5.2.NC1.b, 6.1.NC1a).`,
+          `Tổ chức thảo luận phân biệt máy CNC/robot theo lệnh nạp sẵn với phần mềm AI.`
+        ],
+        studentActions: [
+          `Thực hành tắt/mở thiết bị trên bảng Cloud Tablet và thử nghiệm kịch bản sự cố AI.`,
+          `Thực hiện nguyên tắc ATM 7: kiểm chứng kết quả AI và không nhập dữ liệu nhạy cảm.`
+        ]
+      },
+      {
+        id: `step_5`,
+        period: `tiet2`,
+        periodLabel: `Tiết 30 · 20 phút`,
+        title: `Hoạt động 3 & 4: Luyện tập 20 câu hỏi & Vận dụng Hành trình số (Hình 13.5)`,
+        summary: `Học sinh phân tích quy trình đặt mua hàng cá nhân hóa (đặt hàng App → gia công → phun sơn → AGV → đóng gói → GPS) và hoàn thành bài kiểm tra tổng hợp 20 câu.`,
+        teacherActions: [
+          `Hướng dẫn HS chạy mô phỏng Hành trình số đơn hàng ốp lưng điện thoại.`,
+          `Tổ chức làm bài trắc nghiệm 20 câu và chốt kiến thức chuẩn bị cho Bài 14.`
+        ],
+        studentActions: [
+          `Phân tích ưu điểm của sản xuất 4.0 đối với khách hàng và doanh nghiệp.`,
+          `Nộp bài 20 câu trắc nghiệm, xem giải thích chi tiết từng câu để tự ôn tập.`
+        ]
+      }
+    ];
+
+    const MCQ_QUESTIONS = [
+      {
+        id: `q1`,
+        stem: `Cuộc Cách mạng công nghiệp lần thứ 4 dựa trên ba lĩnh vực chính nào sau đây?`,
+        options: [
+          `Cơ khí hóa, điện khí hóa và tự động hóa cứng`,
+          `Kĩ thuật số, công nghệ sinh học và vật lí`,
+          `Nông nghiệp, công nghiệp nhẹ và dịch vụ vận tải`,
+          `Khai khoáng, luyện kim và hóa dầu`
+        ],
+        answer: 1,
+        explain: `Theo SGK Công nghệ 11 (Bài 13), Cách mạng công nghiệp 4.0 dựa trên ba lĩnh vực chính là kĩ thuật số, công nghệ sinh học và vật lí.`
+      },
+      {
+        id: `q2`,
+        stem: `Những thành tố chính của công nghệ kĩ thuật số cốt lõi được sử dụng trong dây chuyền sản xuất 4.0 là:`,
+        options: [
+          `Cơ cấu cam cơ khí, trục truyền động và hộp số`,
+          `Máy tiện vạn năng, thước cặp và panme`,
+          `Dữ liệu lớn (Big Data), kết nối vạn vật (IoT) và trí tuệ nhân tạo (AI)`,
+          `Bản vẽ giấy, dây chuyền lắp ráp thủ công và kho truyền thống`
+        ],
+        answer: 2,
+        explain: `Công nghệ kĩ thuật số là công nghệ cốt lõi trong dây chuyền sản xuất 4.0, với ba thành tố chính: Dữ liệu lớn (Big Data), Kết nối vạn vật (IoT) và Trí tuệ nhân tạo (AI).`
+      },
+      {
+        id: `q3`,
+        stem: `Công nghệ nào giúp thu thập và số hóa hầu như tất cả các thông tin cần thiết mô tả trạng thái của hệ thống sản xuất?`,
+        options: [
+          `Công nghệ in 3D`,
+          `Công nghệ nano`,
+          `Công nghệ cảm biến`,
+          `Công nghệ đúc áp lực`
+        ],
+        answer: 2,
+        explain: `Công nghệ cảm biến (nhiệt độ, rung động, điện năng, lực cắt, vị trí...) giúp thu thập và số hóa liên tục các thông số từ máy móc, thiết bị.`
+      },
+      {
+        id: `q4`,
+        stem: `Đâu là bước tiến vượt bậc từ hệ thống sản xuất tự động truyền thống sang sản xuất tự động được kết nối và xử lí dữ liệu liên tục?`,
+        options: [
+          `Mô hình nhà máy thông minh`,
+          `Xưởng gia công cơ khí thủ công`,
+          `Máy tiện điều khiển bằng cam`,
+          `Dây chuyền lắp lẫn hoàn toàn truyền thống`
+        ],
+        answer: 0,
+        explain: `Mô hình nhà máy thông minh kết nối liên tục máy móc, cảm biến và hệ thống phân tích dữ liệu để tự giám sát, điều chỉnh và tối ưu sản xuất.`
+      },
+      {
+        id: `q5`,
+        stem: `Công nghệ được ứng dụng trong sản xuất công nghiệp nhằm kết nối và truyền các thông số hoạt động của máy móc theo thời gian thực là:`,
+        options: [
+          `Kết nối vạn vật trong công nghiệp (IIoT)`,
+          `Gia công áp lực`,
+          `Nhiệt luyện tôi, ram`,
+          `Phay thủ công`
+        ],
+        answer: 0,
+        explain: `Kết nối vạn vật trong công nghiệp (Industrial IoT) liên kết cảm biến, máy công tác và robot lên mạng để thu thập và trao đổi thông số liên tục.`
+      },
+      {
+        id: `q6`,
+        stem: `Trong gia công thông minh, đặc điểm nào sau đây mô tả đúng về Hệ thống vật lí không gian mạng (CPS)?`,
+        options: [
+          `Chỉ có máy thực hoạt động độc lập, không có dữ liệu số`,
+          `Mỗi đối tượng vật lí đều tồn tại một đối tượng ảo tương ứng ánh xạ tín hiệu để mô phỏng, dự đoán và ra quyết định`,
+          `Là phần mềm vẽ tranh 2D không kết nối với thiết bị xưởng`,
+          `Chỉ áp dụng cho bước đóng gói sản phẩm cuối dây chuyền`
+        ],
+        answer: 1,
+        explain: `Trong CPS (Hình 13.3 SGK), mỗi đối tượng vật lí (máy gia công) có một đối tượng ảo (mạng) ánh xạ qua IoT, phục vụ mô phỏng, dự đoán và tự ra quyết định.`
+      },
+      {
+        id: `q7`,
+        stem: `Máy CNC thông minh có thể "tự cảm nhận" độ mòn dao cắt và tự điều chỉnh tốc độ cắt nhờ quy trình nào?`,
+        options: [
+          `Thợ đứng máy nhìn bằng mắt thường rồi vặn tay quay cơ khí`,
+          `Cảm biến thu thập dữ liệu thời gian thực → phân tích so với ngưỡng lập trình → tự động điều chỉnh tốc độ, lực cắt hoặc dừng máy`,
+          `Tự động thay thế toàn bộ khung máy mỗi 10 phút`,
+          `Ngắt hoàn toàn kết nối mạng và chạy theo đồng hồ hẹn giờ`
+        ],
+        answer: 1,
+        explain: `Cảm biến theo dõi lực cắt/rung động thời gian thực; khi thông số vượt giới hạn lập trình (dao mòn), hệ thống tự động điều chỉnh tốc độ hoặc cảnh báo thay dao.`
+      },
+      {
+        id: `q8`,
+        stem: `Thành tựu nào cho phép con người kiểm soát nhà máy từ xa qua điện thoại/máy tính bảng, tương tác nhanh hơn và chính xác hơn?`,
+        options: [
+          `Sự kết hợp công nghệ cảm biến mới, phân tích dữ liệu, điện toán đám mây và kết nối Internet vạn vật (IoT)`,
+          `Chỉ sử dụng dây chuyền tự động cứng bằng cam`,
+          `Tăng số lượng công nhân đứng trực tiếp bên máy độc hại`,
+          `Thay thế toàn bộ máy tính bằng sổ ghi chép giấy`
+        ],
+        answer: 0,
+        explain: `Điều khiển thông minh dựa trên nền tảng đám mây (Cloud) kết hợp cảm biến, phân tích dữ liệu và IoT giúp ra quyết định và điều khiển từ xa kịp thời.`
+      },
+      {
+        id: `q9`,
+        stem: `Khi theo dõi Giao diện quản lý năng lượng nhà máy (Giám sát thông minh), hệ thống giúp phát hiện lãng phí điện năng ở tình huống nào?`,
+        options: [
+          `Máy đang gia công đúng tải vào giờ thấp điểm`,
+          `Máy chạy không tải kéo dài, thiết bị tiêu thụ vượt định mức hoặc vận hành sai khung giờ cao điểm`,
+          `Đèn chiếu sáng tự tắt khi không có người trong kho`,
+          `Xe AGV tự ngắt sạc khi pin đã đầy 100%`
+        ],
+        answer: 1,
+        explain: `Giám sát thông minh hiển thị đồ thị điện năng tiêu thụ theo thời gian thực và cảnh báo bất thường như máy chạy không tải hoặc công suất tăng vọt bất thường.`
+      },
+      {
+        id: `q10`,
+        stem: `Lập lịch thông minh trong nhà máy 4.0 sử dụng dữ liệu đầu vào nào để điều chỉnh kế hoạch sản xuất linh hoạt?`,
+        options: [
+          `Chỉ dựa vào cảm tính của tổ trưởng ca trực`,
+          `Dữ liệu thu thập từ cảm biến và trạng thái máy (bận, rảnh, sự cố...) xử lí bằng mô hình và thuật toán tiên tiến`,
+          `Cố định một lịch trình duy nhất suốt cả năm không đổi`,
+          `Chỉ xem hóa đơn tiền điện cuối tháng`
+        ],
+        answer: 1,
+        explain: `Lập lịch thông minh khai thác dữ liệu từ cảm biến và trạng thái thời gian thực của từng máy (bận, rảnh, sự cố) qua thuật toán để tối ưu kế hoạch sản xuất.`
+      },
+      {
+        id: `q11`,
+        stem: `Trường hợp nào sau đây là ứng dụng của Trí tuệ nhân tạo (AI) chứ không đơn thuần là máy tự động lập trình sẵn?`,
+        options: [
+          `Máy đóng gói dán băng keo mọi thùng hàng y hệt nhau theo lệnh nạp sẵn, kể cả khi thùng bị lệch`,
+          `Robot hàn thực hiện chính xác một tọa độ duy nhất được kĩ sư nạp cố định`,
+          `Phần mềm đã học từ hàng nghìn ảnh mối hàn cũ gắn nhãn đạt/rỗ để tự nhận diện vết rỗ trên ảnh mối hàn mới`,
+          `Máy tiện cơ khí chạy theo biên dạng cam phẳng lặp đi lặp lại`
+        ],
+        answer: 2,
+        explain: `AI biết học từ tập dữ liệu lớn (ảnh mẫu gắn nhãn) để phân tích và nhận diện lỗi trên dữ liệu mới; máy tự động chỉ lặp lại đúng chương trình cài sẵn.`
+      },
+      {
+        id: `q12`,
+        stem: `Một robot sơn ô tô trong dây chuyền tự động mềm lặp lại đúng quỹ đạo mà kĩ sư nạp vào máy tính điều khiển, không tự rút kinh nghiệm từ xe trước. Thiết bị này được xếp là:`,
+        options: [
+          `Hệ thống AI tự nhận thức`,
+          `Máy/robot tự động chạy theo chương trình nạp sẵn (chưa phải AI)`,
+          `Dây chuyền tự động cứng bằng cam`,
+          `Công cụ thiết kế thủ công`
+        ],
+        answer: 1,
+        explain: `Dù hoạt động tự động hoàn toàn không cần người cầm súng phun, robot chỉ lặp lại đúng chương trình đã nạp nên là máy tự động, chưa phải AI.`
+      },
+      {
+        id: `q13`,
+        stem: `Khi nhà máy phải liên tục thay đổi mẫu mã sản phẩm (ví dụ sản xuất ốp lưng theo đơn đặt hàng riêng), loại dây chuyền nào phù hợp nhất?`,
+        options: [
+          `Dây chuyền tự động cứng dùng cam cơ khí`,
+          `Dây chuyền tự động mềm điều khiển bằng kĩ thuật số kết hợp công nghệ 4.0`,
+          `Dây chuyền đúc khuôn cát hoàn toàn thủ công`,
+          `Hệ thống không có cảm biến và không thể lập trình lại`
+        ],
+        answer: 1,
+        explain: `Dây chuyền tự động mềm điều khiển bằng máy tính nên dễ thay đổi chương trình gia công/lắp ráp, đáp ứng sản xuất linh hoạt nhiều mẫu mã.`
+      },
+      {
+        id: `q14`,
+        stem: `Theo quy trình mua hàng ứng dụng thành tựu 4.0 (Hình 13.5 SGK), người mua hàng KHÔNG có khả năng nào sau đây?`,
+        options: [
+          `Đặt hàng trực tuyến và tùy biến thiết kế sản phẩm`,
+          `Theo dõi tình trạng sản xuất và quá trình vận chuyển qua GPS`,
+          `Nhận sản phẩm được gia công, đóng gói chính xác theo đơn`,
+          `Tự mình đi bộ vào buồng sơn đang hoạt động để trực tiếp cầm súng phun sơn`
+        ],
+        answer: 3,
+        explain: `Người mua tương tác qua nền tảng số (đặt hàng, theo dõi sản xuất và GPS vận chuyển); các công đoạn nguy hiểm như phun sơn do robot thực hiện tự động.`
+      },
+      {
+        id: `q15`,
+        stem: `Theo nguyên tắc sử dụng AI an toàn (chỉ số ATM 7), học sinh và kĩ sư cần làm gì khi nhận kết quả tư vấn từ công cụ AI?`,
+        options: [
+          `Tin tưởng tuyệt đối 100%, không cần đọc lại hay đo kiểm`,
+          `Nhập toàn bộ bản vẽ bí mật của nhà máy và thông tin cá nhân lên AI công cộng`,
+          `Kiểm chứng thông tin kĩ thuật AI tạo ra với SGK/dụng cụ đo thực tế và không nhập dữ liệu nhạy cảm`,
+          `Giao toàn quyền quyết định sửa chữa thiết bị cho AI mà không cần người duyệt`
+        ],
+        answer: 2,
+        explain: `AI có thể đưa ra thông số sai nhưng diễn đạt rất tự tin. Cần luôn kiểm chứng bằng SGK/thước đo (người duyệt lần cuối) và bảo mật dữ liệu nhạy cảm.`
+      }
+    ];
+
+    const TF_QUESTIONS = [
+      {
+        id: `tf1`,
+        stem: `Một nhóm học sinh tìm hiểu về các công nghệ nổi bật của Cách mạng công nghiệp lần thứ 4 trong dây chuyền sản xuất ô tô (SGK tr.64–65). Hãy xác định tính Đúng/Sai của các nhận định sau:`,
+        items: [
+          { label: `a`, text: `Công nghệ kĩ thuật số là công nghệ cốt lõi gồm 3 thành tố chính: Big Data, IoT và AI.`, correct: true },
+          { label: `b`, text: `Các cảm biến trong nhà máy thông minh hoạt động tách rời, không cần kết nối mạng truyền dữ liệu.`, correct: false },
+          { label: `c`, text: `Điện toán đám mây (Cloud), mô phỏng và thực tế tăng cường (AR) giúp hỗ trợ đào tạo và vận hành từ xa.`, correct: true },
+          { label: `d`, text: `Dữ liệu lớn (Big Data) chỉ dùng để lưu danh sách nhân sự, không tham gia vào tối ưu dây chuyền sản xuất.`, correct: false }
+        ],
+        explain: `Ý a và c đúng theo SGK tr.64–65. Ý b sai vì IoT kết nối các cảm biến thành mạng lưới thu thập dữ liệu liên tục; ý d sai vì Big Data được phân tích để dự đoán và tối ưu sản xuất.`
+      },
+      {
+        id: `tf2`,
+        stem: `Quan sát mô hình máy gia công vật lí không gian mạng (CPS — Hình 13.3 SGK tr.66), xét các phát biểu về cơ chế hoạt động của gia công thông minh:`,
+        items: [
+          { label: `a`, text: `Hệ thống gồm đối tượng vật lí (máy gia công thực) và đối tượng ảo (mô hình mạng) ánh xạ lẫn nhau.`, correct: true },
+          { label: `b`, text: `Tín hiệu từ máy thực được truyền lên mô hình ảo nhờ công nghệ kết nối vạn vật (IoT).`, correct: true },
+          { label: `c`, text: `Khi cảm biến phát hiện dao cắt mòn vượt ngưỡng lập trình, hệ thống có thể tự điều chỉnh tốc độ cắt hoặc dừng máy.`, correct: true },
+          { label: `d`, text: `Đối tượng ảo chỉ mang tính minh họa hình ảnh, không phục vụ việc mô phỏng hay dự đoán trạng thái máy.`, correct: false }
+        ],
+        explain: `Ý a, b, c đúng với nguyên lí CPS (Digital Twin). Ý d sai vì đối tượng ảo dùng chính dữ liệu thực để mô phỏng, dự đoán hao mòn và hỗ trợ ra quyết định.`
+      },
+      {
+        id: `tf3`,
+        stem: `Một phân xưởng cơ khí triển khai hệ thống giám sát năng lượng và điều khiển thông minh qua nền tảng đám mây (Cloud). Đánh giá các nhận định sau:`,
+        items: [
+          { label: `a`, text: `Biểu đồ giám sát số giúp phát hiện lãng phí điện năng như máy chạy không tải hoặc tiêu thụ vượt mức giờ cao điểm.`, correct: true },
+          { label: `b`, text: `Người quản lí có thể dùng máy tính bảng hoặc điện thoại thông minh kết nối Cloud để tắt/mở máy hoặc robot từ xa.`, correct: true },
+          { label: `c`, text: `Vì đã kết nối Internet từ xa nên nhà máy không cần thiết lập bảo mật cho hệ thống điều khiển tự động.`, correct: false },
+          { label: `d`, text: `Giám sát thông minh chỉ đo được mỗi lượng điện tiêu thụ, không theo dõi được nhiệt độ hay độ rung máy.`, correct: false }
+        ],
+        explain: `Ý a và b đúng. Ý c sai vì kết nối từ xa đòi hỏi bảo mật nghiêm ngặt thiết bị điều khiển (ATM 4); ý d sai vì cảm biến giám sát cả nhiệt độ, độ rung và nhiều thông số khác.`
+      },
+      {
+        id: `tf4`,
+        stem: `Trong xưởng có robot hàn chạy theo tọa độ lập trình sẵn trên máy tính, phần mềm AI soi ảnh mối hàn lỗi và hệ thống lập lịch thông minh. Xét các ý kiến sau:`,
+        items: [
+          { label: `a`, text: `Robot hàn lặp lại đúng đường hàn kĩ sư đã nạp sẵn là máy tự động, chưa phải là trí tuệ nhân tạo (AI).`, correct: true },
+          { label: `b`, text: `Phần mềm soi ảnh mối hàn đã học từ nhiều ảnh cũ gắn nhãn đạt/rỗ để phát hiện mối hàn nghi ngờ lỗi là ứng dụng AI.`, correct: true },
+          { label: `c`, text: `Lập lịch thông minh dựa vào trạng thái máy (bận, rảnh, sự cố) để tự động điều phối lại kế hoạch sản xuất linh hoạt.`, correct: true },
+          { label: `d`, text: `Khi phần mềm AI báo mối hàn đạt thì kĩ sư không bao giờ cần kiểm tra lại bằng mắt hay thiết bị đo.`, correct: false }
+        ],
+        explain: `Ý a, b, c đúng. Ý d sai theo nguyên tắc an toàn AI (ATM 7): phần mềm có thể bỏ sót lỗi khi ánh sáng kém hoặc góc chụp lệch, con người luôn là người duyệt lần cuối.`
+      },
+      {
+        id: `tf5`,
+        stem: `Khách hàng đặt mua một chiếc ốp lưng điện thoại thiết kế riêng trên dây chuyền nhà máy thông minh (Hình 13.5 SGK). Các nhận định về quy trình này:`,
+        items: [
+          { label: `a`, text: `Thông số đặt hàng từ ứng dụng được số hóa chuyển trực tiếp đến khâu thiết kế CAD và máy gia công CNC.`, correct: true },
+          { label: `b`, text: `Sản phẩm sau gia công được robot phun sơn, xe tự hành AGV vận chuyển tới khu đóng gói và gắn mã định vị GPS.`, correct: true },
+          { label: `c`, text: `Nhờ kết hợp tự động hóa mềm và công nghệ 4.0, nhà máy dễ dàng sản xuất các đơn hàng cá nhân hóa theo yêu cầu.`, correct: true },
+          { label: `d`, text: `Khách hàng hoàn toàn không thể theo dõi trạng thái sản xuất hay lộ trình di chuyển của đơn hàng trên điện thoại.`, correct: false }
+        ],
+        explain: `Ý a, b, c đúng với hành trình số hóa ở Hình 13.5 SGK tr.67. Ý d sai vì một trong những ưu điểm lớn của sản xuất 4.0 là minh bạch tiến độ và định vị vận chuyển theo thời gian thực.`
+      }
+    ];
+
+    /* =========================================================================
+       2. GLOBAL APPLICATION STATE (PERSISTED VIA notebookAppApi)
+       ========================================================================= */
+    const appState = {
+      lessonFilter: `all`,
+      completedSteps: {},
+      activeStation: `overview`,
+      simPaused: false,
+      twinEnabled: true,
+      toolWear: 0.12,
+      idleFixed: false,
+      cloudDevices: { cnc: true, paint: true, agv: true, warehouse: true },
+      scheduleScenario: `normal`,
+      caseColor: `blue`,
+      engravingText: `CN11-4.0`,
+      orderStep: 0,
+      mcqAnswers: {},
+      tfAnswers: {},
+      quizSubmitted: false
+    };
+
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState({
+            lessonFilter: appState.lessonFilter,
+            completedSteps: appState.completedSteps,
+            activeStation: appState.activeStation,
+            twinEnabled: appState.twinEnabled,
+            toolWear: appState.toolWear,
+            idleFixed: appState.idleFixed,
+            cloudDevices: appState.cloudDevices,
+            scheduleScenario: appState.scheduleScenario,
+            caseColor: appState.caseColor,
+            engravingText: appState.engravingText,
+            orderStep: appState.orderStep,
+            mcqAnswers: appState.mcqAnswers,
+            tfAnswers: appState.tfAnswers,
+            quizSubmitted: appState.quizSubmitted
+          });
+        }
+      } catch (e) {
+        /* ignore outside host */
+      }
+    }
+
+    /* =========================================================================
+       3. LESSON PLAN RENDER & INTERACTIONS
+       ========================================================================= */
+    function renderLessonSteps() {
+      const container = document.getElementById('lesson-steps-container');
+      if (!container) return;
+
+      const filtered = appState.lessonFilter === 'all'
+        ? LESSON_STEPS
+        : LESSON_STEPS.filter((s) => s.period === appState.lessonFilter);
+
+      container.innerHTML = filtered.map((step, idx) => {
+        const done = !!appState.completedSteps[step.id];
+        const tItems = step.teacherActions.map((t) => `<li>${t}</li>`).join('');
+        const sItems = step.studentActions.map((s) => `<li>${s}</li>`).join('');
+        return `
+          <article class="lesson-step ${done ? 'completed' : ''}">
+            <div class="step-head">
+              <div class="step-title-wrap">
+                <span class="step-num">${idx + 1}</span>
+                <div>
+                  <div style="font-size: 0.78rem; font-weight: 600; color: var(--secondary);">${step.periodLabel}</div>
+                  <h3>${step.title}</h3>
+                </div>
+              </div>
+              <div class="step-meta">
+                <button type="button" class="check-btn ${done ? 'checked' : ''}" onclick="toggleStepDone('${step.id}')">
+                  ${done ? 'Đã hoàn thành' : 'Đánh dấu xong'}
+                </button>
+              </div>
+            </div>
+            <div class="step-body">
+              <p>${step.summary}</p>
+              <div class="step-columns">
+                <div class="step-col">
+                  <h4>Hoạt động của Giáo viên</h4>
+                  <ul>${tItems}</ul>
+                </div>
+                <div class="step-col">
+                  <h4>Hoạt động của Học sinh</h4>
+                  <ul>${sItems}</ul>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      updateLessonProgress();
+    }
+
+    function filterLessonPeriod(period) {
+      appState.lessonFilter = period;
+      const map = { all: 'btn-period-all', tiet1: 'btn-period-1', tiet2: 'btn-period-2' };
+      Object.keys(map).forEach((k) => {
+        const el = document.getElementById(map[k]);
+        if (el) el.classList.toggle('active', k === period);
+      });
+      renderLessonSteps();
+      saveState();
+    }
+
+    function toggleStepDone(stepId) {
+      appState.completedSteps[stepId] = !appState.completedSteps[stepId];
+      renderLessonSteps();
+      saveState();
+    }
+
+    function updateLessonProgress() {
+      const doneCount = LESSON_STEPS.filter((s) => appState.completedSteps[s.id]).length;
+      const pct = Math.round((doneCount / LESSON_STEPS.length) * 100);
+      const txt = document.getElementById('lesson-progress-text');
+      const bar = document.getElementById('lesson-progress-bar');
+      if (txt) txt.textContent = `${doneCount} / ${LESSON_STEPS.length} hoạt động (${pct}%)`;
+      if (bar) bar.style.width = `${pct}%`;
+    }
+
+    /* =========================================================================
+       4. WEB3D SMART FACTORY SIMULATOR (THREE.JS PROCEDURAL GEOMETRY)
+       ========================================================================= */
+    const STATION_INFO = {
+      overview: {
+        badge: `Toàn cảnh phân xưởng 4.0`,
+        title: `Hệ thống sản xuất tích hợp CPS & IoT`,
+        desc: `Tất cả 5 phân khu trao đổi dữ liệu liên tục qua mạng công nghiệp (IIoT) và nền tảng đám mây, kết nối từ khâu thiết kế số đến kho vận thông minh.`,
+        m1: [`Công nghệ lõi`, `IoT + CPS + AI`],
+        m2: [`Trạng thái`, `Đang chạy`],
+        m3: [`Năng suất dây chuyền`, `142 sp/giờ`],
+        m4: [`Nhân sự vận hành`, `Giám sát từ xa`],
+        tip: `Hãy chọn trạm 2. CNC CPS hoặc nhấn trực tiếp vào từng cụm máy trong khung 3D để kiểm tra thông số vận hành.`,
+        camPos: [13, 10.5, 14.5],
+        camTarget: [0, 0.8, 0]
+      },
+      cad: {
+        badge: `Trạm 1 · Thiết kế số & Dữ liệu`,
+        title: `Phòng R&D / Thiết kế CAD`,
+        desc: `Nhận thông số tùy biến từ ứng dụng đặt hàng của khách qua Cloud, dựng mô hình 3D CAD và xuất mã gia công gửi thẳng xuống máy CNC.`,
+        m1: [`Phần mềm`, `CAD/CAM 3D`],
+        m2: [`Đồng bộ Cloud`, `Hoạt động`],
+        m3: [`Thời gian tạo mã`, `1.4 giây`],
+        m4: [`Sai số thiết kế`, `±0.01 mm`],
+        tip: `Khi bạn đổi màu hoặc mã khắc ở phần Hành trình đơn hàng, mẫu 3D trên bàn thiết kế sẽ cập nhật ngay lập tức.`,
+        camPos: [-4.5, 4.5, 2.2],
+        camTarget: [-6.5, 1.1, -4.0]
+      },
+      cnc: {
+        badge: `Trạm 2 · Trụ cột 1: CPS & Digital Twin`,
+        title: `Máy phay / tiện CNC CPS`,
+        desc: `Trang bị cảm biến theo dõi lực cắt, độ rung và độ mòn dao thời gian thực. Bản sao số (Digital Twin) lơ lửng phía trên phản chiếu chuyển động trục chính.`,
+        m1: [`Cơ chế`, `CPS Digital Twin`],
+        m2: [`Trục chính`, `4 800 v/ph`],
+        m3: [`Độ mòn dao`, `0.12 mm`],
+        m4: [`Tự điều chỉnh`, `Bật`],
+        tip: `Kéo thanh trượt "Độ mòn dao cắt" ở Trụ cột 1 lên trên 0.40 mm để thấy trục chính tự giảm tốc và bản sao số chuyển màu cảnh báo.`,
+        camPos: [1.5, 5.2, 2.2],
+        camTarget: [-1.5, 1.4, -4.0]
+      },
+      paint: {
+        badge: `Trạm 3 · Robot công nghiệp 6 bậc tự do`,
+        title: `Buồng sơn Robot tự động`,
+        desc: `Cánh tay robot thực hiện phun sơn đều bề mặt sản phẩm trong buồng kín có hệ thống hút hơi sơn, bảo vệ sức khỏe con người và đảm bảo chất lượng đồng đều.`,
+        m1: [`Loại thiết bị`, `Robot chức năng`],
+        m2: [`Màu sơn hiện tại`, `Xanh công nghệ`],
+        m3: [`Độ phủ đồng đều`, `99.4%`],
+        m4: [`Bản chất`, `Tự động theo lệnh`],
+        tip: `Robot phun sơn lặp lại quỹ đạo lập trình sẵn rất chính xác (máy tự động mềm), không phải AI tự suy nghĩ.`,
+        camPos: [7.8, 5.0, 2.0],
+        camTarget: [4.5, 1.4, -4.0]
+      },
+      agv: {
+        badge: `Trạm 4 · Kết nối vận chuyển linh hoạt`,
+        title: `Xe tự hành AGV trên sàn xưởng`,
+        desc: `Xe tự hành AGV di chuyển theo vạch dẫn và cảm biến tránh va chạm, đưa khay chi tiết từ máy CNC qua buồng sơn đến khu vực đóng gói.`,
+        m1: [`Nhóm thiết bị`, `Robot vận chuyển`],
+        m2: [`Tải trọng`, `150 kg`],
+        m3: [`Tốc độ di chuyển`, `1.2 m/s`],
+        m4: [`Định vị`, `LiDAR + Đường dẫn`],
+        tip: `Thử tắt "Xe tự hành AGV" trong bảng Cloud Tablet ở Trụ cột 3 để quan sát lệnh điều khiển từ xa tác động trực tiếp lên xe trong mô hình 3D.`,
+        camPos: [4.5, 6.2, 8.2],
+        camTarget: [0.5, 0.8, 1.2]
+      },
+      warehouse: {
+        badge: `Trạm 5 · Lưu trữ & Giao vận GPS`,
+        title: `Kho tự động & Trạm đóng gói`,
+        desc: `Băng tải đưa sản phẩm qua cổng quét mã QR, đóng hộp tự động và xếp vào kệ kho thông minh trước khi xuất đi kèm mã vận đơn GPS.`,
+        m1: [`Hệ thống`, `AS/RS + Băng tải`],
+        m2: [`Đọc mã định danh`, `QR / RFID`],
+        m3: [`Tốc độ đóng gói`, `38 hộp/phút`],
+        m4: [`Kết nối`, `Định vị GPS`],
+        tip: `Theo dõi tiến độ đóng gói và xuất kho ở phần Hành trình số đơn hàng bên dưới.`,
+        camPos: [8.5, 5.2, 9.8],
+        camTarget: [4.2, 1.3, 4.0]
+      }
+    };
+
+    const CASE_COLORS_HEX = {
+      blue: 0x006bd6,
+      orange: 0xbf4800,
+      green: 0x248a3d,
+      purple: 0x8944ab
+    };
+
+    const CASE_COLOR_NAMES = {
+      blue: `Xanh công nghệ`,
+      orange: `Cam năng lượng`,
+      green: `Xanh sinh thái`,
+      purple: `Tím Titan`
+    };
+
+    let threeCtx = null;
+    const camAnim = {
+      theta: 0.72,
+      phi: 0.92,
+      radius: 21,
+      target: new THREE.Vector3(0, 0.8, 0),
+      goalTarget: new THREE.Vector3(0, 0.8, 0),
+      goalRadius: 21,
+      goalTheta: 0.72,
+      goalPhi: 0.92,
+      lerping: false
+    };
+
+    function init3DFactory() {
+      const wrap = document.getElementById('factory-3d-wrap');
+      if (!wrap || typeof THREE === 'undefined') return;
+
+      const width = wrap.clientWidth || 720;
+      const height = wrap.clientHeight || 480;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xeef2f6);
+      scene.fog = new THREE.Fog(0xeef2f6, 26, 56);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xcad3dc, 0.95);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      dirLight.position.set(14, 22, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 55;
+      dirLight.shadow.camera.left = -16;
+      dirLight.shadow.camera.right = 16;
+      dirLight.shadow.camera.top = 16;
+      dirLight.shadow.camera.bottom = -16;
+      scene.add(dirLight);
+
+      // Floor & Grid
+      const floorGeo = new THREE.PlaneGeometry(36, 28);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.88, metalness: 0.05 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(28, 28, 0xc8d0da, 0xe1e6ec);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // AGV Loop Guide Track on Floor
+      const agvPoints = [
+        new THREE.Vector3(-1.5, 0.03, -0.8),
+        new THREE.Vector3(4.5, 0.03, -0.8),
+        new THREE.Vector3(4.5, 0.03, 1.6),
+        new THREE.Vector3(-3.5, 0.03, 1.6),
+        new THREE.Vector3(-3.5, 0.03, -0.8),
+        new THREE.Vector3(-1.5, 0.03, -0.8)
+      ];
+      const trackGeo = new THREE.BufferGeometry().setFromPoints(agvPoints);
+      const trackLine = new THREE.Line(trackGeo, new THREE.LineBasicMaterial({ color: 0x006bd6 }));
+      scene.add(trackLine);
+
+      const clickableMeshes = [];
+      function tagStation(obj, stationId) {
+        obj.traverse((child) => {
+          if (child.isMesh) {
+            child.userData.stationId = stationId;
+            clickableMeshes.push(child);
+          }
+        });
+      }
+
+      // Helper materials
+      const metalDark = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.45, metalness: 0.55 });
+      const metalLight = new THREE.MeshStandardMaterial({ color: 0xd8dde5, roughness: 0.35, metalness: 0.3 });
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x006bd6, roughness: 0.35, metalness: 0.2 });
+      const orangeMat = new THREE.MeshStandardMaterial({ color: 0xbf4800, roughness: 0.4, metalness: 0.25 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x99ccff, transparent: true, opacity: 0.32, roughness: 0.1 });
+
+      // ---------------- STATION 1: R&D / CAD (-6.5, 0, -4) ----------------
+      const cadGroup = new THREE.Group();
+      cadGroup.position.set(-6.5, 0, -4);
+      const cadPad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 3.2), metalLight);
+      cadPad.position.y = 0.05;
+      cadPad.receiveShadow = true;
+      cadGroup.add(cadPad);
+
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+      deskTop.position.set(0, 0.85, 0);
+      deskTop.castShadow = true;
+      cadGroup.add(deskTop);
+
+      [-1.0, 1.0].forEach((x) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.9), metalDark);
+        leg.position.set(x, 0.425, 0);
+        cadGroup.add(leg);
+      });
+
+      const monScreen = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.72, 0.06), metalDark);
+      monScreen.position.set(-0.35, 1.35, -0.2);
+      cadGroup.add(monScreen);
+      const monGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.6), new THREE.MeshBasicMaterial({ color: 0x1a8cff }));
+      monGlow.position.set(-0.35, 1.35, -0.16);
+      cadGroup.add(monGlow);
+
+      const cadProtoMat = new THREE.MeshStandardMaterial({ color: 0x006bd6, wireframe: true });
+      const cadProto = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.8, 0.12), cadProtoMat);
+      cadProto.position.set(0.65, 1.38, 0);
+      cadGroup.add(cadProto);
+
+      tagStation(cadGroup, 'cad');
+      scene.add(cadGroup);
+
+      // ---------------- STATION 2: CNC CPS (-1.5, 0, -4) ----------------
+      const cncGroup = new THREE.Group();
+      cncGroup.position.set(-1.5, 0, -4);
+      const cncPad = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.1, 3.4), metalLight);
+      cncPad.position.y = 0.05;
+      cncPad.receiveShadow = true;
+      cncGroup.add(cncPad);
+
+      const cncBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 2.2), metalDark);
+      cncBase.position.y = 0.55;
+      cncBase.castShadow = true;
+      cncGroup.add(cncBase);
+
+      const cncHood = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.45, 2.0), metalLight);
+      cncHood.position.y = 1.75;
+      cncHood.castShadow = true;
+      cncGroup.add(cncHood);
+
+      const cncWindow = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 2.05), glassMat);
+      cncWindow.position.set(-0.2, 1.72, 0);
+      cncGroup.add(cncWindow);
+
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.06, 0.85, 16), orangeMat);
+      spindle.position.set(-0.2, 1.75, 0);
+      cncGroup.add(spindle);
+
+      const cncWorkpiece = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.9), blueMat);
+      cncWorkpiece.position.set(-0.2, 1.15, 0);
+      cncGroup.add(cncWorkpiece);
+
+      // Digital Twin Ghost floating above CNC
+      const twinGroup = new THREE.Group();
+      twinGroup.position.set(-0.2, 3.3, 0);
+      const twinMat = new THREE.MeshBasicMaterial({ color: 0x006bd6, wireframe: true });
+      const twinBox = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.1), twinMat);
+      const twinSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.05, 0.7, 12), twinMat);
+      twinGroup.add(twinBox, twinSpindle);
+      cncGroup.add(twinGroup);
+
+      tagStation(cncGroup, 'cnc');
+      scene.add(cncGroup);
+
+      // ---------------- STATION 3: PAINT ROBOT BOOTH (4.5, 0, -4) ----------------
+      const paintGroup = new THREE.Group();
+      paintGroup.position.set(4.5, 0, -4);
+      const paintPad = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.1, 3.4), metalLight);
+      paintPad.position.y = 0.05;
+      paintPad.receiveShadow = true;
+      paintGroup.add(paintPad);
+
+      // Booth frame pillars
+      [[-1.6, -1.2], [1.6, -1.2], [-1.6, 1.2], [1.6, 1.2]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), metalDark);
+        post.position.set(px, 1.35, pz);
+        post.castShadow = true;
+        paintGroup.add(post);
+      });
+      const boothRoof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 2.6), metalLight);
+      boothRoof.position.y = 2.68;
+      paintGroup.add(boothRoof);
+
+      // Robot Arm Base + Joints
+      const robotPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.45, 20), metalDark);
+      robotPedestal.position.set(-0.6, 0.32, 0);
+      paintGroup.add(robotPedestal);
+
+      const armTurret = new THREE.Group();
+      armTurret.position.set(-0.6, 0.55, 0);
+      paintGroup.add(armTurret);
+
+      const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.25, 0.26), orangeMat);
+      upperArm.position.y = 0.6;
+      upperArm.castShadow = true;
+      armTurret.add(upperArm);
+
+      const foreArmGroup = new THREE.Group();
+      foreArmGroup.position.set(0, 1.2, 0);
+      armTurret.add(foreArmGroup);
+
+      const foreArm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.2, 0.2), orangeMat);
+      foreArm.position.x = 0.5;
+      foreArm.castShadow = true;
+      foreArmGroup.add(foreArm);
+
+      const paintPartMat = new THREE.MeshStandardMaterial({ color: 0x006bd6, roughness: 0.25, metalness: 0.35 });
+      const paintPart = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.9), paintPartMat);
+      paintPart.position.set(0.75, 0.85, 0);
+      paintGroup.add(paintPart);
+      const paintFixture = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.75, 1.1), metalDark);
+      paintFixture.position.set(0.75, 0.42, 0);
+      paintGroup.add(paintFixture);
+
+      tagStation(paintGroup, 'paint');
+      scene.add(paintGroup);
+
+      // ---------------- STATION 4: AGV VEHICLE ----------------
+      const agvGroup = new THREE.Group();
+      agvGroup.position.set(-1.5, 0, -0.8);
+      const agvBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.95), orangeMat);
+      agvBody.position.y = 0.28;
+      agvBody.castShadow = true;
+      agvGroup.add(agvBody);
+
+      const agvLidar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 16), blueMat);
+      agvLidar.position.set(0.45, 0.52, 0);
+      agvGroup.add(agvLidar);
+
+      const agvCargo = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.65), paintPartMat);
+      agvCargo.position.set(-0.15, 0.56, 0);
+      agvGroup.add(agvCargo);
+
+      [[-0.45, 0.48], [0.45, 0.48], [-0.45, -0.48], [0.45, -0.48]].forEach(([wx, wz]) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 14), metalDark);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(wx, 0.14, wz);
+        agvGroup.add(wheel);
+      });
+
+      tagStation(agvGroup, 'agv');
+      scene.add(agvGroup);
+
+      // ---------------- STATION 5: WAREHOUSE & PACKAGING (4.2, 0, 4.0) ----------------
+      const whGroup = new THREE.Group();
+      whGroup.position.set(4.2, 0, 4.0);
+      const whPad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 3.6), metalLight);
+      whPad.position.y = 0.05;
+      whPad.receiveShadow = true;
+      whGroup.add(whPad);
+
+      // Conveyor belt
+      const convFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.65, 0.95), metalDark);
+      convFrame.position.set(-0.6, 0.38, 0.8);
+      convFrame.castShadow = true;
+      whGroup.add(convFrame);
+
+      const scanArch = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, 1.05), blueMat);
+      scanArch.position.set(-0.4, 0.95, 0.8);
+      whGroup.add(scanArch);
+
+      const boxOnBelt = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.46), new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.7 }));
+      boxOnBelt.position.set(-1.6, 0.9, 0.8);
+      boxOnBelt.castShadow = true;
+      whGroup.add(boxOnBelt);
+
+      // AS/RS Rack
+      for (let tier = 0; tier < 3; tier++) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 1.1), metalDark);
+        shelf.position.set(0.4, 0.45 + tier * 0.9, -0.7);
+        whGroup.add(shelf);
+        for (let b = 0; b < 3; b++) {
+          const bin = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.7), b % 2 === 0 ? blueMat : orangeMat);
+          bin.position.set(-0.6 + b * 1.0, 0.76 + tier * 0.9, -0.7);
+          bin.castShadow = true;
+          whGroup.add(bin);
+        }
+      }
+
+      tagStation(whGroup, 'warehouse');
+      scene.add(whGroup);
+
+      // Station pin anchors for 2D overlay labels
+      const labelAnchors = [
+        { id: 'cad', label: '1. R&D CAD', pos: new THREE.Vector3(-6.5, 2.3, -4) },
+        { id: 'cnc', label: '2. CNC CPS', pos: new THREE.Vector3(-1.5, 3.9, -4) },
+        { id: 'paint', label: '3. Sơn Robot', pos: new THREE.Vector3(4.5, 3.1, -4) },
+        { id: 'agv', label: '4. Xe AGV', pos: new THREE.Vector3(0, 1.4, 0) },
+        { id: 'warehouse', label: '5. Kho & Đóng gói', pos: new THREE.Vector3(4.2, 3.1, 4.0) }
+      ];
+
+      const labelsLayer = document.getElementById('station-labels-layer');
+      const pinEls = {};
+      if (labelsLayer) {
+        labelsLayer.innerHTML = '';
+        labelAnchors.forEach((a) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'station-pin';
+          btn.textContent = a.label;
+          btn.onclick = function () { focusStation(a.id); };
+          labelsLayer.appendChild(btn);
+          pinEls[a.id] = btn;
+        });
+      }
+
+      // Pointer & Touch Orbit + Raycaster click
+      let dragging = false;
+      let dragDist = 0;
+      let prevX = 0;
+      let prevY = 0;
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function onPointerDown(e) {
+        dragging = true;
+        dragDist = 0;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        camAnim.lerping = false;
+      }
+      function onPointerMove(e) {
+        if (!dragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        dragDist += Math.abs(dx) + Math.abs(dy);
+        prevX = e.clientX;
+        prevY = e.clientY;
+        camAnim.theta -= dx * 0.007;
+        camAnim.phi = Math.max(0.28, Math.min(1.42, camAnim.phi - dy * 0.006));
+      }
+      function onPointerUp(e) {
+        if (!dragging) return;
+        dragging = false;
+        if (dragDist < 6) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(clickableMeshes, false);
+          if (hits.length > 0 && hits[0].object.userData.stationId) {
+            focusStation(hits[0].object.userData.stationId);
+          }
+        }
+      }
+      function onWheel(e) {
+        e.preventDefault();
+        camAnim.lerping = false;
+        camAnim.radius = Math.max(7, Math.min(30, camAnim.radius + e.deltaY * 0.012));
+      }
+
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+
+      function onResize() {
+        const w = wrap.clientWidth || 640;
+        const h = wrap.clientHeight || 460;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', onResize);
+
+      threeCtx = {
+        scene, camera, renderer, wrap,
+        cadProto, cncWorkpiece, spindle, twinGroup, twinBox, twinSpindle, twinMat,
+        armTurret, foreArmGroup, paintPartMat, agvGroup, boxOnBelt,
+        labelAnchors, pinEls, agvProgress: 0, beltProgress: 0, clock: new THREE.Clock()
+      };
+
+      // Path interpolation for AGV
+      const loopSegments = [
+        [new THREE.Vector3(-1.5, 0, -0.8), new THREE.Vector3(4.5, 0, -0.8), 0],
+        [new THREE.Vector3(4.5, 0, -0.8), new THREE.Vector3(4.5, 0, 1.6), -Math.PI / 2],
+        [new THREE.Vector3(4.5, 0, 1.6), new THREE.Vector3(-3.5, 0, 1.6), Math.PI],
+        [new THREE.Vector3(-3.5, 0, 1.6), new THREE.Vector3(-3.5, 0, -0.8), Math.PI / 2],
+        [new THREE.Vector3(-3.5, 0, -0.8), new THREE.Vector3(-1.5, 0, -0.8), 0]
+      ];
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(threeCtx.clock.getDelta(), 0.05);
+        const t = threeCtx.clock.elapsedTime;
+
+        if (!appState.simPaused) {
+          // 1. CAD prototype gentle hover & spin
+          cadProto.rotation.y += dt * 0.8;
+          cadProto.position.y = 1.38 + Math.sin(t * 2) * 0.05;
+
+          // 2. CNC CPS spindle + Digital Twin sync
+          if (appState.cloudDevices.cnc) {
+            const wearFactor = appState.toolWear > 0.4 ? 4 : 11;
+            spindle.rotation.y += dt * wearFactor;
+            twinSpindle.rotation.y = spindle.rotation.y;
+            twinGroup.position.y = 3.25 + Math.sin(t * 2.2) * 0.06;
+          }
+          twinGroup.visible = appState.twinEnabled;
+
+          // 3. Paint Robot Arm sweeping motion
+          if (appState.cloudDevices.paint) {
+            armTurret.rotation.y = Math.sin(t * 1.4) * 0.45 - 0.15;
+            foreArmGroup.rotation.z = Math.sin(t * 2.8) * 0.25 - 0.15;
+          }
+
+          // 4. AGV Vehicle along guide loop
+          if (appState.cloudDevices.agv) {
+            const agvSpeed = appState.scheduleScenario === 'rush' ? 0.36 : 0.22;
+            threeCtx.agvProgress = (threeCtx.agvProgress + dt * agvSpeed) % loopSegments.length;
+            const segIdx = Math.floor(threeCtx.agvProgress);
+            const alpha = threeCtx.agvProgress - segIdx;
+            const seg = loopSegments[segIdx];
+            agvGroup.position.lerpVectors(seg[0], seg[1], alpha);
+            agvGroup.rotation.y = seg[2];
+          }
+
+          // 5. Packaging conveyor box
+          if (appState.cloudDevices.warehouse) {
+            threeCtx.beltProgress = (threeCtx.beltProgress + dt * 0.45) % 1;
+            boxOnBelt.position.x = -1.9 + threeCtx.beltProgress * 2.7;
+          }
+        }
+
+        // Smooth camera preset transitions
+        if (camAnim.lerping) {
+          camAnim.target.lerp(camAnim.goalTarget, 0.08);
+          camAnim.radius += (camAnim.goalRadius - camAnim.radius) * 0.08;
+          camAnim.theta += (camAnim.goalTheta - camAnim.theta) * 0.08;
+          camAnim.phi += (camAnim.goalPhi - camAnim.phi) * 0.08;
+          if (camAnim.target.distanceTo(camAnim.goalTarget) < 0.03) {
+            camAnim.lerping = false;
+          }
+        }
+
+        camera.position.x = camAnim.target.x + camAnim.radius * Math.sin(camAnim.phi) * Math.sin(camAnim.theta);
+        camera.position.y = camAnim.target.y + camAnim.radius * Math.cos(camAnim.phi);
+        camera.position.z = camAnim.target.z + camAnim.radius * Math.sin(camAnim.phi) * Math.cos(camAnim.theta);
+        camera.lookAt(camAnim.target);
+
+        // Update 2D station pin positions
+        const cw = wrap.clientWidth;
+        const ch = wrap.clientHeight;
+        labelAnchors.forEach((a) => {
+          const el = pinEls[a.id];
+          if (!el) return;
+          const worldPt = a.id === 'agv'
+            ? new THREE.Vector3(agvGroup.position.x, 1.35, agvGroup.position.z)
+            : a.pos.clone();
+          const proj = worldPt.project(camera);
+          if (proj.z > 1) {
+            el.style.display = 'none';
+          } else {
+            el.style.display = 'block';
+            el.style.left = `${(proj.x * 0.5 + 0.5) * cw}px`;
+            el.style.top = `${(-proj.y * 0.5 + 0.5) * ch}px`;
+            el.classList.toggle('active', appState.activeStation === a.id);
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function focusStation(stationId) {
+      appState.activeStation = stationId;
+      const info = STATION_INFO[stationId] || STATION_INFO.overview;
+
+      ['overview', 'cad', 'cnc', 'paint', 'agv', 'warehouse'].forEach((id) => {
+        const b = document.getElementById(`cam-${id}`);
+        if (b) b.classList.toggle('active', id === stationId);
+      });
+
+      const badge = document.getElementById('insp-badge');
+      const title = document.getElementById('insp-title');
+      const desc = document.getElementById('insp-desc');
+      const tip = document.getElementById('insp-tip');
+      if (badge) badge.textContent = info.badge;
+      if (title) title.textContent = info.title;
+      if (desc) desc.textContent = info.desc;
+      if (tip) tip.textContent = info.tip;
+
+      const pairs = [info.m1, info.m2, info.m3, info.m4];
+      pairs.forEach((pair, i) => {
+        const lbl = document.getElementById(`m-lbl-${i + 1}`);
+        const val = document.getElementById(`m-val-${i + 1}`);
+        if (lbl) lbl.textContent = pair[0];
+        if (val) val.textContent = pair[1];
+      });
+
+      // Live override for dynamic CNC & Paint metrics
+      if (stationId === 'cnc') {
+        const wearVal = document.getElementById('m-val-3');
+        const rpmVal = document.getElementById('m-val-2');
+        if (wearVal) wearVal.textContent = `${appState.toolWear.toFixed(2)} mm`;
+        if (rpmVal) rpmVal.textContent = appState.toolWear > 0.4 ? `2 600 v/ph` : `4 800 v/ph`;
+      } else if (stationId === 'paint') {
+        const cVal = document.getElementById('m-val-2');
+        if (cVal) cVal.textContent = CASE_COLOR_NAMES[appState.caseColor];
+      }
+
+      // Compute spherical coordinates from info.camPos & info.camTarget
+      const target = new THREE.Vector3(...info.camTarget);
+      const offset = new THREE.Vector3(...info.camPos).sub(target);
+      const r = offset.length();
+      camAnim.goalTarget.copy(target);
+      camAnim.goalRadius = r;
+      camAnim.goalPhi = Math.acos(Math.max(-0.99, Math.min(0.99, offset.y / r)));
+      camAnim.goalTheta = Math.atan2(offset.x, offset.z);
+      camAnim.lerping = true;
+
+      saveState();
+    }
+
+    function toggleSimPause() {
+      appState.simPaused = !appState.simPaused;
+      const btn = document.getElementById('btn-sim-pause');
+      if (btn) {
+        btn.innerHTML = appState.simPaused
+          ? `<i data-lucide="play" aria-hidden="true" width="15" height="15"></i> Tiếp tục`
+          : `<i data-lucide="pause" aria-hidden="true" width="15" height="15"></i> Tạm dừng`;
+        if (window.lucide) lucide.createIcons();
+      }
+      updateHudStatus();
+    }
+
+    function updateHudStatus() {
+      const dot = document.getElementById('hud-factory-dot');
+      const txt = document.getElementById('hud-factory-status');
+      if (!dot || !txt) return;
+
+      if (appState.simPaused) {
+        dot.className = 'status-dot warn';
+        txt.textContent = `Mô phỏng đang tạm dừng kiểm tra hiện trường`;
+      } else if (appState.toolWear > 0.40) {
+        dot.className = 'status-dot warn';
+        txt.textContent = `CPS phát hiện dao CNC mòn (${appState.toolWear.toFixed(2)} mm) — Đã tự hạ tốc độ`;
+      } else if (appState.scheduleScenario === 'fault') {
+        dot.className = 'status-dot warn';
+        txt.textContent = `AI Lập lịch đã chuyển tải từ CNC #1 sang CNC #2`;
+      } else {
+        dot.className = 'status-dot';
+        txt.textContent = `Dây chuyền vận hành đồng bộ · Kết nối Cloud IoT`;
+      }
+    }
+
+    /* =========================================================================
+       5. 4 PILLARS INTERACTIONS & ENERGY CHART
+       ========================================================================= */
+    let energyChartInstance = null;
+
+    function initEnergyChart() {
+      const canvas = document.getElementById('energyChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const ctx = canvas.getContext('2d');
+      energyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [`CNC #1`, `CNC #2`, `Buồng sơn`, `AGV & Kho`],
+          datasets: [{
+            label: `Điện năng tiêu thụ (kWh)`,
+            data: [38, 34, 24, 15],
+            backgroundColor: [`#006bd6`, `#d70015`, `#248a3d`, `#006bd6`],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: true }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 50,
+              grid: { color: `#e5e5ea` },
+              ticks: { color: `#6e6e73`, font: { size: 11 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: `#1d1d1f`, font: { size: 11, weight: '600' } }
+            }
+          }
+        }
+      });
+      syncEnergyChart();
+    }
+
+    function syncEnergyChart() {
+      const chip = document.getElementById('energy-alert-chip');
+      const note = document.getElementById('energy-saving-note');
+      const btn = document.getElementById('btn-idle-fix');
+      if (!energyChartInstance) return;
+
+      if (appState.idleFixed) {
+        energyChartInstance.data.datasets[0].data = [38, 16, 24, 15];
+        energyChartInstance.data.datasets[0].backgroundColor = [`#006bd6`, `#248a3d`, `#248a3d`, `#006bd6`];
+        if (chip) {
+          chip.className = 'chip green';
+          chip.textContent = `Tiết kiệm 18.4 kWh/ca`;
+        }
+        if (note) note.textContent = `Đã tự động đưa CNC #2 vào chế độ ngủ khi không có phôi`;
+        if (btn) {
+          btn.classList.add('on');
+          btn.textContent = `Đã tối ưu`;
+        }
+      } else {
+        energyChartInstance.data.datasets[0].data = [38, 34, 24, 15];
+        energyChartInstance.data.datasets[0].backgroundColor = [`#006bd6`, `#d70015`, `#248a3d`, `#006bd6`];
+        if (chip) {
+          chip.className = 'chip red';
+          chip.textContent = `Cảnh báo: 1 máy chạy không tải`;
+        }
+        if (note) note.textContent = `CNC #2 đang chạy không tải lãng phí 18.4 kWh vào giờ cao điểm`;
+        if (btn) {
+          btn.classList.remove('on');
+          btn.textContent = `Khắc phục`;
+        }
+      }
+      energyChartInstance.update();
+    }
+
+    function toggleIdleFix() {
+      appState.idleFixed = !appState.idleFixed;
+      syncEnergyChart();
+      saveState();
+    }
+
+    function toggleDigitalTwin() {
+      appState.twinEnabled = !appState.twinEnabled;
+      const btn = document.getElementById('btn-twin-toggle');
+      if (btn) {
+        btn.classList.toggle('on', appState.twinEnabled);
+        btn.textContent = appState.twinEnabled ? `Twin: BẬT` : `Twin: TẮT`;
+      }
+      saveState();
+    }
+
+    function updateToolWear(val) {
+      appState.toolWear = parseFloat(val);
+      const readout = document.getElementById('wear-readout');
+      const rpm = document.getElementById('cps-rpm');
+      const stateEl = document.getElementById('cps-state');
+      const advice = document.getElementById('cps-advice');
+
+      if (readout) readout.textContent = `${appState.toolWear.toFixed(2)} mm`;
+
+      if (appState.toolWear > 0.40) {
+        if (rpm) rpm.textContent = `2 600 v/ph`;
+        if (stateEl) stateEl.textContent = `Hạ tốc · Cảnh báo`;
+        if (advice) {
+          advice.style.color = `var(--error)`;
+          advice.textContent = `Mòn dao vượt ngưỡng 0.40 mm — CPS đã giảm tốc độ trục chính và đề xuất thay dao.`;
+        }
+        if (threeCtx && threeCtx.twinMat) threeCtx.twinMat.color.setHex(0xd70015);
+      } else if (appState.toolWear > 0.25) {
+        if (rpm) rpm.textContent = `3 900 v/ph`;
+        if (stateEl) stateEl.textContent = `Theo dõi`;
+        if (advice) {
+          advice.style.color = `var(--warning)`;
+          advice.textContent = `Dao bắt đầu mòn nhẹ — hệ thống ảo đang bù sai số kích thước.`;
+        }
+        if (threeCtx && threeCtx.twinMat) threeCtx.twinMat.color.setHex(0xbf4800);
+      } else {
+        if (rpm) rpm.textContent = `4 800 v/ph`;
+        if (stateEl) stateEl.textContent = `Tối ưu`;
+        if (advice) {
+          advice.style.color = `var(--positive)`;
+          advice.textContent = `Dao cắt còn sắc bén — bản sao số đồng bộ ở tốc độ gia công chuẩn.`;
+        }
+        if (threeCtx && threeCtx.twinMat) threeCtx.twinMat.color.setHex(0x006bd6);
+      }
+
+      if (appState.activeStation === 'cnc') {
+        const m3 = document.getElementById('m-val-3');
+        const m2 = document.getElementById('m-val-2');
+        if (m3) m3.textContent = `${appState.toolWear.toFixed(2)} mm`;
+        if (m2) m2.textContent = appState.toolWear > 0.4 ? `2 600 v/ph` : `4 800 v/ph`;
+      }
+      updateHudStatus();
+      saveState();
+    }
+
+    function toggleCloudDevice(dev) {
+      appState.cloudDevices[dev] = !appState.cloudDevices[dev];
+      syncCloudDeviceUI();
+      saveState();
+    }
+
+    function syncCloudDeviceUI() {
+      const labels = {
+        cnc: [`ĐANG CHẠY · 4800 RPM`, `ĐÃ NGẮT TỪ XA`],
+        paint: [`ĐANG CHẠY · 6-DOF`, `ĐÃ DỪNG AN TOÀN`],
+        agv: [`ĐANG VẬN CHUYỂN`, `CHỜ LỆNH CLOUD`],
+        warehouse: [`ĐANG ĐÓNG GÓI`, `TẠM DỪNG BĂNG TẢI`]
+      };
+      Object.keys(labels).forEach((k) => {
+        const on = !!appState.cloudDevices[k];
+        const btn = document.getElementById(`dev-${k}`);
+        const st = document.getElementById(`state-${k}`);
+        if (btn) btn.classList.toggle('active', on);
+        if (st) st.textContent = on ? labels[k][0] : labels[k][1];
+      });
+    }
+
+    function setScheduleScenario(sc) {
+      appState.scheduleScenario = sc;
+      ['normal', 'fault', 'rush'].forEach((id) => {
+        const b = document.getElementById(`sc-${id}`);
+        if (b) b.classList.toggle('active', id === sc);
+      });
+
+      const cfg = {
+        normal: {
+          cnc1: [72, `72%`, ``],
+          cnc2: [58, `58%`, ``],
+          paint: [65, `65%`, `ok`],
+          agv: [60, `60%`, `ok`],
+          note: `AI cân bằng tải đều giữa CNC #1 và CNC #2, thời gian hoàn thành lô hàng: 42 phút.`
+        },
+        fault: {
+          cnc1: [0, `Sự cố`, `err`],
+          cnc2: [94, `94%`, `warn`],
+          paint: [62, `62%`, `ok`],
+          agv: [78, `78%`, `warn`],
+          note: `CNC #1 báo lỗi cảm biến! AI tự động dồn phôi sang CNC #2 và điều phối AGV chạy tuyến dự phòng.`
+        },
+        rush: {
+          cnc1: [96, `96%`, `warn`],
+          cnc2: [92, `92%`, `warn`],
+          paint: [88, `88%`, `warn`],
+          agv: [95, `95%`, `warn`],
+          note: `Đơn gấp +200 ốp lưng! AI tăng tốc độ xe AGV và ưu tiên luồng đóng gói tự động, rút ngắn 28% thời gian chờ.`
+        }
+      }[sc];
+
+      ['cnc1', 'cnc2', 'paint', 'agv'].forEach((key) => {
+        const bar = document.getElementById(`bar-${key}`);
+        const txt = document.getElementById(`txt-${key}`);
+        if (bar) {
+          bar.style.width = `${cfg[key][0]}%`;
+          bar.className = `sched-fill ${cfg[key][2]}`;
+        }
+        if (txt) txt.textContent = cfg[key][1];
+      });
+      const noteEl = document.getElementById('sched-ai-note');
+      if (noteEl) noteEl.textContent = cfg.note;
+
+      updateHudStatus();
+      saveState();
+    }
+
+    /* =========================================================================
+       6. DIGITAL ORDER JOURNEY (HÌNH 13.5)
+       ========================================================================= */
+    let journeyTimer = null;
+
+    const JOURNEY_METADATA = [
+      { label: `Bước 1 / 6 · Đặt hàng trên App`, loc: `App Khách hàng → Cloud R&D`, station: `cad` },
+      { label: `Bước 2 / 6 · Gia công CNC CPS`, loc: `Phân xưởng CNC CPS #1`, station: `cnc` },
+      { label: `Bước 3 / 6 · Phun sơn Robot`, loc: `Buồng sơn Robot 6-DOF`, station: `paint` },
+      { label: `Bước 4 / 6 · AGV vận chuyển`, loc: `Tuyến xe tự hành AGV`, station: `agv` },
+      { label: `Bước 5 / 6 · Đóng gói tự động`, loc: `Kho thông minh AS/RS`, station: `warehouse` },
+      { label: `Bước 6 / 6 · Đang giao (GPS)`, loc: `GPS: 21.028°N, 105.834°E · Đang giao`, station: `overview` }
+    ];
+
+    function selectCaseColor(col) {
+      appState.caseColor = col;
+      ['blue', 'orange', 'green', 'purple'].forEach((c) => {
+        const b = document.getElementById(`sw-${c}`);
+        if (b) b.classList.toggle('active', c === col);
+      });
+      if (threeCtx && threeCtx.paintPartMat) {
+        threeCtx.paintPartMat.color.setHex(CASE_COLORS_HEX[col]);
+      }
+      if (threeCtx && threeCtx.cadProto) {
+        threeCtx.cadProto.material.color.setHex(CASE_COLORS_HEX[col]);
+      }
+      if (appState.activeStation === 'paint') {
+        const m2 = document.getElementById('m-val-2');
+        if (m2) m2.textContent = CASE_COLOR_NAMES[col];
+      }
+      saveState();
+    }
+
+    function updateOrderCode() {
+      const inp = document.getElementById('order-engraving');
+      const cleaned = inp ? inp.value.trim().toUpperCase() || `CN11-4.0` : `CN11-4.0`;
+      appState.engravingText = cleaned;
+      syncOrderUI();
+      saveState();
+    }
+
+    function setOrderStep(stepIdx) {
+      appState.orderStep = Math.max(0, Math.min(5, stepIdx));
+      syncOrderUI();
+      const meta = JOURNEY_METADATA[appState.orderStep];
+      if (meta && meta.station) {
+        focusStation(meta.station);
+      }
+      saveState();
+    }
+
+    function advanceOrderStep() {
+      const next = (appState.orderStep + 1) % 6;
+      setOrderStep(next);
+    }
+
+    function runOrderJourney() {
+      if (journeyTimer) clearInterval(journeyTimer);
+      setOrderStep(0);
+      journeyTimer = setInterval(() => {
+        if (appState.orderStep < 5) {
+          setOrderStep(appState.orderStep + 1);
+        } else {
+          clearInterval(journeyTimer);
+          journeyTimer = null;
+        }
+      }, 1700);
+    }
+
+    function syncOrderUI() {
+      for (let i = 0; i < 6; i++) {
+        const el = document.getElementById(`jstep-${i}`);
+        if (!el) continue;
+        el.classList.toggle('done', i < appState.orderStep);
+        el.classList.toggle('active', i === appState.orderStep);
+      }
+      const meta = JOURNEY_METADATA[appState.orderStep];
+      const chip = document.getElementById('order-status-chip');
+      const gps = document.getElementById('gps-tracking-code');
+      if (chip && meta) chip.textContent = meta.label;
+      if (gps && meta) gps.textContent = `VN-40-${appState.engravingText} (${CASE_COLOR_NAMES[appState.caseColor]}) · ${meta.loc}`;
+    }
+
+    /* =========================================================================
+       7. QUIZ (15 MCQ + 5 TRUE/FALSE)
+       ========================================================================= */
+    const LETTERS = [`A`, `B`, `C`, `D`];
+
+    function renderQuiz() {
+      const mcqBox = document.getElementById('mcq-container');
+      const tfBox = document.getElementById('tf-container');
+      if (!mcqBox || !tfBox) return;
+
+      mcqBox.innerHTML = MCQ_QUESTIONS.map((q, idx) => {
+        const picked = appState.mcqAnswers[q.id];
+        const optsHtml = q.options.map((opt, oIdx) => {
+          let cls = 'opt-btn';
+          if (appState.quizSubmitted) {
+            if (oIdx === q.answer) cls += ' correct';
+            else if (picked === oIdx) cls += ' wrong';
+          } else if (picked === oIdx) {
+            cls += ' selected';
+          }
+          const dis = appState.quizSubmitted ? 'disabled' : '';
+          return `
+            <button type="button" class="${cls}" ${dis} onclick="selectMcq('${q.id}', ${oIdx})">
+              <span class="opt-letter">${LETTERS[oIdx]}.</span>
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        let statusTag = '';
+        if (appState.quizSubmitted) {
+          const isOk = picked === q.answer;
+          statusTag = isOk
+            ? `<span class="chip green">Đúng (+0.40đ)</span>`
+            : `<span class="chip red">Chưa đúng (Đáp án: ${LETTERS[q.answer]})</span>`;
+        }
+
+        return `
+          <article class="q-card">
+            <div class="q-head">
+              <span class="q-num">Câu ${idx + 1} / 20 · Trắc nghiệm 4 lựa chọn</span>
+              ${statusTag}
+            </div>
+            <p class="q-stem">${q.stem}</p>
+            <div class="options-grid">${optsHtml}</div>
+            <div class="q-explain ${appState.quizSubmitted ? 'visible' : ''}">
+              <strong>Giải thích:</strong> ${q.explain}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      tfBox.innerHTML = TF_QUESTIONS.map((q, idx) => {
+        const ansObj = appState.tfAnswers[q.id] || {};
+        let correctCount = 0;
+        const rowsHtml = q.items.map((item, iIdx) => {
+          const pick = ansObj[iIdx]; // true, false, or undefined
+          let rowCls = 'tf-row';
+          let tCls = 'tf-pill';
+          let fCls = 'tf-pill';
+
+          if (appState.quizSubmitted) {
+            const isItemCorrect = pick === item.correct;
+            if (isItemCorrect) correctCount++;
+            rowCls += isItemCorrect ? ' row-correct' : ' row-wrong';
+            if (pick === true) tCls += isItemCorrect ? ' correct-pick' : ' wrong-pick';
+            if (pick === false) fCls += isItemCorrect ? ' correct-pick' : ' wrong-pick';
+          } else {
+            if (pick === true) tCls += ' selected';
+            if (pick === false) fCls += ' selected';
+          }
+
+          const dis = appState.quizSubmitted ? 'disabled' : '';
+          const ansHint = appState.quizSubmitted
+            ? `<span style="margin-left: 8px; font-size: 0.8rem; font-weight: 600;">(Đáp án: ${item.correct ? 'Đúng' : 'Sai'})</span>`
+            : '';
+
+          return `
+            <div class="${rowCls}">
+              <div class="tf-text"><strong>${item.label})</strong> ${item.text}${ansHint}</div>
+              <div class="tf-actions">
+                <button type="button" class="${tCls}" ${dis} onclick="selectTf('${q.id}', ${iIdx}, true)">Đúng</button>
+                <button type="button" class="${fCls}" ${dis} onclick="selectTf('${q.id}', ${iIdx}, false)">Sai</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        let statusTag = '';
+        if (appState.quizSubmitted) {
+          const tfPts = getTfScore(correctCount);
+          statusTag = `<span class="chip ${correctCount === 4 ? 'green' : 'orange'}">Đúng ${correctCount}/4 ý (+${tfPts.toFixed(2)}đ)</span>`;
+        }
+
+        return `
+          <article class="q-card">
+            <div class="q-head">
+              <span class="q-num">Câu ${16 + idx} / 20 · Trắc nghiệm Đúng / Sai</span>
+              ${statusTag}
+            </div>
+            <p class="q-stem">${q.stem}</p>
+            <div class="tf-table">${rowsHtml}</div>
+            <div class="q-explain ${appState.quizSubmitted ? 'visible' : ''}">
+              <strong>Giải thích chi tiết:</strong> ${q.explain}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      updateQuizCounters();
+      if (appState.quizSubmitted) showQuizResultBanner();
+    }
+
+    function getTfScore(correctCount) {
+      if (correctCount === 1) return 0.08;
+      if (correctCount === 2) return 0.20;
+      if (correctCount === 3) return 0.40;
+      if (correctCount === 4) return 0.80;
+      return 0;
+    }
+
+    function selectMcq(qid, optIdx) {
+      if (appState.quizSubmitted) return;
+      appState.mcqAnswers[qid] = optIdx;
+      renderQuiz();
+      saveState();
+    }
+
+    function selectTf(qid, itemIdx, val) {
+      if (appState.quizSubmitted) return;
+      if (!appState.tfAnswers[qid]) appState.tfAnswers[qid] = {};
+      appState.tfAnswers[qid][itemIdx] = val;
+      renderQuiz();
+      saveState();
+    }
+
+    function countAnswered() {
+      let done = 0;
+      MCQ_QUESTIONS.forEach((q) => {
+        if (typeof appState.mcqAnswers[q.id] === 'number') done++;
+      });
+      TF_QUESTIONS.forEach((q) => {
+        const a = appState.tfAnswers[q.id] || {};
+        if ([0, 1, 2, 3].every((k) => typeof a[k] === 'boolean')) done++;
+      });
+      return done;
+    }
+
+    function updateQuizCounters() {
+      const done = countAnswered();
+      const cntEl = document.getElementById('quiz-answered-count');
+      if (cntEl) cntEl.textContent = `${done} / 20`;
+    }
+
+    function computeScores() {
+      let mcqCorrect = 0;
+      MCQ_QUESTIONS.forEach((q) => {
+        if (appState.mcqAnswers[q.id] === q.answer) mcqCorrect++;
+      });
+      const mcqScore = mcqCorrect * 0.4;
+
+      let tfScore = 0;
+      let tfItemsCorrect = 0;
+      TF_QUESTIONS.forEach((q) => {
+        const a = appState.tfAnswers[q.id] || {};
+        let c = 0;
+        q.items.forEach((item, idx) => {
+          if (a[idx] === item.correct) {
+            c++;
+            tfItemsCorrect++;
+          }
+        });
+        tfScore += getTfScore(c);
+      });
+
+      const total = Math.round((mcqScore + tfScore) * 100) / 100;
+      return { mcqCorrect, mcqScore, tfItemsCorrect, tfScore, total };
+    }
+
+    function getRankInfo(total) {
+      if (total >= 9.0) return { label: `Xuất sắc`, chip: `chip green`, msg: `Bạn đã làm chủ hoàn toàn kiến thức CMCN 4.0, mô hình CPS, 4 trụ cột tự động hóa và nguyên tắc an toàn AI!` };
+      if (total >= 8.0) return { label: `Giỏi`, chip: `chip green`, msg: `Nắm vững hầu hết các khái niệm và kĩ năng phân biệt máy tự động với AI. Hãy xem lại vài ý Đúng/Sai còn nhầm lẫn.` };
+      if (total >= 6.5) return { label: `Khá`, chip: `chip`, msg: `Kiến thức cơ bản tốt. Bạn nên thực hành lại mô phỏng Web3D ở Phần 1 và đọc kĩ giải thích ở các câu bị sai.` };
+      return { label: `Cần cố gắng`, chip: `chip orange`, msg: `Hãy ôn lại nội dung 4 Trụ cột tự động hóa và phân biệt máy tự động với AI, sau đó nhấn "Làm lại bài" để củng cố.` };
+    }
+
+    function showQuizResultBanner() {
+      const panel = document.getElementById('quiz-result-panel');
+      const rankChip = document.getElementById('res-rank-chip');
+      const totalEl = document.getElementById('res-total-score');
+      const breakEl = document.getElementById('res-breakdown');
+      const feedEl = document.getElementById('res-feedback');
+      const gradePrev = document.getElementById('quiz-grade-preview');
+      const scorePrev = document.getElementById('quiz-score-preview');
+
+      const s = computeScores();
+      const rank = getRankInfo(s.total);
+
+      if (panel) panel.classList.add('visible');
+      if (rankChip) {
+        rankChip.className = rank.chip;
+        rankChip.textContent = `Xếp loại: ${rank.label}`;
+      }
+      if (totalEl) totalEl.textContent = `${s.total.toFixed(2)} / 10`;
+      if (breakEl) {
+        breakEl.textContent = `Phần I: Đúng ${s.mcqCorrect}/15 câu (${s.mcqScore.toFixed(2)}đ) · Phần II: Đúng ${s.tfItemsCorrect}/20 ý (${s.tfScore.toFixed(2)}đ)`;
+      }
+      if (feedEl) feedEl.textContent = rank.msg;
+      if (gradePrev) gradePrev.textContent = rank.label;
+      if (scorePrev) scorePrev.textContent = `${s.total.toFixed(2)} / 10 điểm`;
+    }
+
+    function submitQuiz() {
+      const msgEl = document.getElementById('quiz-inline-msg');
+      const done = countAnswered();
+      if (done < 20) {
+        if (msgEl) msgEl.textContent = `Bạn mới hoàn thành ${done}/20 câu. Hãy chọn đủ đáp án cho cả 15 câu 4 lựa chọn và 20 ý Đúng/Sai rồi nộp bài nhé!`;
+        return;
+      }
+      if (msgEl) msgEl.textContent = ``;
+      appState.quizSubmitted = true;
+      renderQuiz();
+      saveState();
+
+      const panel = document.getElementById('quiz-result-panel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetQuiz(btn) {
+      const msgEl = document.getElementById('quiz-inline-msg');
+      if (!appState.quizSubmitted && countAnswered() > 0 && btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true" width="18" height="18"></i> Nhấn lần nữa để xóa bài`;
+        if (window.lucide) lucide.createIcons();
+        if (msgEl) msgEl.textContent = `Nhấn lại nút "Làm lại bài" để xác nhận xóa các đáp án đang chọn.`;
+        return;
+      }
+
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true" width="18" height="18"></i> Làm lại bài`;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      appState.mcqAnswers = {};
+      appState.tfAnswers = {};
+      appState.quizSubmitted = false;
+
+      const panel = document.getElementById('quiz-result-panel');
+      const gradePrev = document.getElementById('quiz-grade-preview');
+      const scorePrev = document.getElementById('quiz-score-preview');
+      if (panel) panel.classList.remove('visible');
+      if (gradePrev) gradePrev.textContent = `Chưa nộp`;
+      if (scorePrev) scorePrev.textContent = `Thang điểm 10`;
+      if (msgEl) msgEl.textContent = `Đã làm mới toàn bộ 20 câu hỏi. Chúc bạn ôn tập hiệu quả!`;
+
+      renderQuiz();
+      saveState();
+    }
+
+    /* =========================================================================
+       8. INITIALIZATION & STATE RESTORATION
+       ========================================================================= */
+    function applyRestoredState(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      if (saved.lessonFilter) appState.lessonFilter = saved.lessonFilter;
+      if (saved.completedSteps) appState.completedSteps = saved.completedSteps;
+      if (saved.activeStation) appState.activeStation = saved.activeStation;
+      if (typeof saved.twinEnabled === 'boolean') appState.twinEnabled = saved.twinEnabled;
+      if (typeof saved.toolWear === 'number') appState.toolWear = saved.toolWear;
+      if (typeof saved.idleFixed === 'boolean') appState.idleFixed = saved.idleFixed;
+      if (saved.cloudDevices) appState.cloudDevices = Object.assign(appState.cloudDevices, saved.cloudDevices);
+      if (saved.scheduleScenario) appState.scheduleScenario = saved.scheduleScenario;
+      if (saved.caseColor) appState.caseColor = saved.caseColor;
+      if (saved.engravingText) appState.engravingText = saved.engravingText;
+      if (typeof saved.orderStep === 'number') appState.orderStep = saved.orderStep;
+      if (saved.mcqAnswers) appState.mcqAnswers = saved.mcqAnswers;
+      if (saved.tfAnswers) appState.tfAnswers = saved.tfAnswers;
+      if (typeof saved.quizSubmitted === 'boolean') appState.quizSubmitted = saved.quizSubmitted;
+    }
+
+    async function bootstrap() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          applyRestoredState(saved);
+        }
+      } catch (e) {
+        /* ignore outside host */
+      }
+
+      if (window.lucide) lucide.createIcons();
+
+      // Init components
+      filterLessonPeriod(appState.lessonFilter);
+      init3DFactory();
+      initEnergyChart();
+
+      // Sync UI from state
+      const wearSlider = document.getElementById('slider-wear');
+      if (wearSlider) wearSlider.value = appState.toolWear;
+      updateToolWear(appState.toolWear);
+
+      const twinBtn = document.getElementById('btn-twin-toggle');
+      if (twinBtn) {
+        twinBtn.classList.toggle('on', appState.twinEnabled);
+        twinBtn.textContent = appState.twinEnabled ? `Twin: BẬT` : `Twin: TẮT`;
+      }
+
+      syncCloudDeviceUI();
+      setScheduleScenario(appState.scheduleScenario);
+
+      const engrInp = document.getElementById('order-engraving');
+      if (engrInp) engrInp.value = appState.engravingText;
+      selectCaseColor(appState.caseColor);
+      syncOrderUI();
+      focusStation(appState.activeStation);
+
+      renderQuiz();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', bootstrap);
+  </script>
+</body>
+</html>
